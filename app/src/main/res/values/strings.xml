@@ -1,0 +1,76 @@
+<resources>
+    <string name="app_name">ToxiTracker</string>
+    <string name="app_tagline">Know what you consume</string>
+    <string name="welcome_message">Welcome to ToxiTracker</string>
+    <string name="app_description">Scan products to discover ingredients and make informed choices about what you consume</string>
+    <string name="login">Log In</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="continue_as_guest">Continue as Guest</string>
+    
+    <!-- Login Screen -->
+    <string name="welcome_back">Welcome Back</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="continue_with_apple">Continue with Apple</string>
+    <string name="or">or</string>
+    <string name="dont_have_account">Don\'t have an account?</string>
+    
+    <!-- Sign Up Screen -->
+    <string name="create_account">Create Account</string>
+    <string name="username">Username</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="terms_conditions">I accept Terms &amp; Conditions</string>
+    <string name="already_have_account">Already have an account?</string>
+    
+    <!-- Health Profile Setup Screen -->
+    <string name="setup_health_profile">Set Up Your Health Profile</string>
+    <string name="health_profile_description">Help us tailor your ingredient insights</string>
+    <string name="age">Age</string>
+    <string name="gender">Gender</string>
+    <string name="male">Male</string>
+    <string name="female">Female</string>
+    <string name="other">Other</string>
+    <string name="prefer_not_to_say">Prefer not to say</string>
+    <string name="health_conditions">Health Conditions</string>
+    <string name="diabetes">Diabetes</string>
+    <string name="hypertension">Hypertension</string>
+    <string name="pcod">PCOD</string>
+    <string name="heart_disease">Heart Disease</string>
+    <string name="cholesterol">Cholesterol</string>
+    <string name="others">Others</string>
+    <string name="allergies">Allergies</string>
+    <string name="nuts">Nuts</string>
+    <string name="gluten">Gluten</string>
+    <string name="lactose">Lactose</string>
+    <string name="soy">Soy</string>
+    <string name="shellfish">Shellfish</string>
+    <string name="eggs">Eggs</string>
+    <string name="dietary_preferences">Dietary Preferences</string>
+    <string name="vegan">Vegan</string>
+    <string name="vegetarian">Vegetarian</string>
+    <string name="pescatarian">Pescatarian</string>
+    <string name="keto">Keto</string>
+    <string name="paleo">Paleo</string>
+    <string name="low_carb">Low-carb</string>
+    <string name="continue_button">Continue</string>
+    <string name="skip_for_now">Skip for now</string>
+    
+    <!-- Home Screen -->
+    <string name="app_title">ToxiTrackers</string>
+    <string name="search_hint">Search products</string>
+    <string name="tap_to_scan">Tap to scan product</string>
+    <string name="recent_scans">Recent Scans</string>
+    <string name="product_name">Product Name</string>
+    <string name="scanned_time_ago">Scanned %1$s ago</string>
+    <string name="food_suggestion">Food Suggestion</string>
+    <string name="health_profile">Health Profile</string>
+    <string name="saved_items">Saved Items</string>
+    <string name="chat_assistant">Chat Assistant</string>
+    <string name="home">Home</string>
+    <string name="compare">Compare</string>
+    <string name="scan">Scan</string>
+    <string name="bot">Health Bot</string>
+    <string name="news">News</string>
+</resources>

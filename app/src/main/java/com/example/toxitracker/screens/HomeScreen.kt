@@ -119,7 +119,10 @@ fun HomeScreen(navController: NavHostController) {
                         },
                         label = { Text(text = stringResource(id = R.string.scan)) },
                         selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
+                        onClick = { 
+                            selectedTab = 2
+                            navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
                             selectedTextColor = PrimaryGreen,
@@ -205,7 +208,8 @@ fun HomeScreen(navController: NavHostController) {
 
                 // Profile Image
                 Image(
-                    painter = painterResource(id = R.drawable.ic_profile),
+
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
                     contentDescription = "Profile",
                     modifier = Modifier
                         .size(36.dp)
@@ -230,9 +234,9 @@ fun HomeScreen(navController: NavHostController) {
                     Surface(
                         modifier = Modifier
                             .size(120.dp)
-                            .clickable { /* Handle scan click */ }
-                            .shadow(elevation = 8.dp, shape = CircleShape),
-                        color = PrimaryGreen,
+
+                            .clickable { navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route) },
+                        color = Color(0xFFADD8E6),
                         shape = CircleShape
                     ) {
                         Box(

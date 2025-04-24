@@ -457,7 +457,7 @@ fun ChatBubble(message: ChatMessage) {
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_profile),
+                    painter = painterResource(id = R.drawable.ic_alert),
                     contentDescription = "User",
                     modifier = Modifier
                         .size(32.dp)

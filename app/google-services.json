@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "309141643017",
+    "project_id": "toxitrackers",
+    "storage_bucket": "toxitrackers.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:309141643017:android:f35baca909fe2e2b9e7dd8",
+        "android_client_info": {
+          "package_name": "com.example.toxitracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJqGo1PJoSGlNJv6ArUS9apWH-j6qWUB0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -55,22 +55,22 @@ fun GeminiChatScreen(navController: NavHostController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    
+
     // Hard-coded default API key - no need to fetch from storage
     val apiKey = "AIzaSyAkN7fmeOkdmiFkfwev0sY5n-iBHcwQ1Ok" // Using the API key from the screenshot
-    
+
     // State for chat messages
     val chatMessages = remember { mutableStateListOf<ChatMessage>() }
-    
+
     // State for input text
     var userInput by remember { mutableStateOf("") }
-    
+
     // State for loading indicator
     var isLoading by remember { mutableStateOf(false) }
-    
+
     // Lazy list state to scroll to the bottom when a new message is added
     val listState = rememberLazyListState()
-    
+
     // Initialize with a welcome message
     val welcomeMessage = stringResource(id = R.string.gemini_welcome_message)
     LaunchedEffect(Unit) {
@@ -81,14 +81,14 @@ fun GeminiChatScreen(navController: NavHostController) {
             )
         )
     }
-    
+
     // Scroll to bottom effect
     LaunchedEffect(chatMessages.size) {
         if (chatMessages.isNotEmpty()) {
             listState.animateScrollToItem(chatMessages.size - 1)
         }
     }
-    
+
     fun scrollToBottom() {
         scope.launch {
             if (chatMessages.isNotEmpty()) {
@@ -96,30 +96,27 @@ fun GeminiChatScreen(navController: NavHostController) {
             }
         }
     }
-             
-*+
-    / Function to handle sending messages0+3/
-67
+
     fun sendMessage() {
         if (userInput.isBlank()) return
-        
+
         // Add user message to chat
         val userMessage = userInput.trim()
         chatMessages.add(ChatMessage(content = userMessage, isUserMessage = true))
         userInput = ""
-        
+
         // Add loading message
         chatMessages.add(ChatMessage(content = "...", isPending = true, isUserMessage = false))
-        
+
         // Set loading state
         isLoading = true
-        
+
         // Scroll to bottom
         scrollToBottom()
-        
+
         // Clear focus
         focusManager.clearFocus()
-        
+
         // Get response from Gemini API
         scope.launch {
             try {
@@ -128,15 +125,15 @@ fun GeminiChatScreen(navController: NavHostController) {
                     modelName = "gemini-2.0-flash", // Fixed model name
                     apiKey = apiKey,
 
-                    \nerationConfig = generationConfig {
-                        temperature = 0.7f
-+
-topK = 40
-                        topP = 0.95f
-                        maxOutputTokens = 1000
-                    }
+                    generationConfig = generationConfig {
+                    temperature = 0.7f
+
+                    topK = 40
+                    topP = 0.95f
+                    maxOutputTokens = 1000
+                }
                 )
-                
+
                 // Construct the prompt with context about nutrition and toxicity
                 val prompt = """
                     You are a nutritional assistant for the ToxiTracker app, which helps users identify 
@@ -144,13 +141,13 @@ topK = 40
                     $userMessage in the context of nutrition, food safety, and potential toxicity.
                     Keep your response concise and focused on the user's query.
                 """.trimIndent()
-                
+
                 // Generate content
                 val response = generativeModel.generateContent(prompt)
-                
+
                 // Remove loading message
                 chatMessages.removeAt(chatMessages.lastIndex)
-                
+
                 // Add bot response
                 chatMessages.add(
                     ChatMessage(
@@ -161,27 +158,27 @@ topK = 40
             } catch (e: Exception) {
                 // Remove loading message
                 chatMessages.removeAt(chatMessages.lastIndex)
-                
+
                 // Add error message
-               chatMessages.add(
+                chatMessages.add(
                     ChatMessage(
                         content = "Sorry, I encountered an error: ${e.message ?: "Unknown error"}. Please try again later.",
                         isUserMessage = false
                     )
                 )
-                
+
                 // Show error toast
                 Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
             } finally {
                 // End loading state
                 isLoading = false
-                
+
                 // Scroll to bottom after getting response
                 scrollToBottom()
             }
         }
     }
-    
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -273,7 +270,7 @@ topK = 40
                         }
                     }
                 }
-                
+
                 // Input area at the bottom
                 Card(
                     modifier = Modifier
@@ -298,11 +295,11 @@ topK = 40
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(end = 8.dp),
-                            placeholder = { 
+                            placeholder = {
                                 Text(
                                     stringResource(id = R.string.type_message_hint),
                                     color = Color.Gray.copy(alpha = 0.7f)
-                                ) 
+                                )
                             },
                             colors = TextFieldDefaults.textFieldColors(
                                 containerColor = Color.White,
@@ -315,7 +312,7 @@ topK = 40
                             singleLine = false,
                             maxLines = 3
                         )
-                        
+
                         // Send button
                         Box(
                             modifier = Modifier
@@ -323,13 +320,13 @@ topK = 40
                                 .shadow(4.dp, CircleShape)
                                 .clip(CircleShape)
                                 .background(
-                                    if (userInput.isNotBlank() && !isLoading) 
-                                        PrimaryGreen 
-                                    else 
+                                    if (userInput.isNotBlank() && !isLoading)
+                                        PrimaryGreen
+                                    else
                                         Color.LightGray
                                 )
-                                .clickable(enabled = userInput.isNotBlank() && !isLoading) { 
-                                    sendMessage() 
+                                .clickable(enabled = userInput.isNotBlank() && !isLoading) {
+                                    sendMessage()
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -382,7 +379,7 @@ fun ChatBubble(message: ChatMessage) {
             }
             Spacer(modifier = Modifier.width(8.dp))
         }
-        
+
         Box(
             modifier = Modifier
                 .widthIn(max = 300.dp)
@@ -447,7 +444,7 @@ fun ChatBubble(message: ChatMessage) {
                 )
             }
         }
-        
+
         if (message.isUserMessage) {
             Spacer(modifier = Modifier.width(8.dp))
             // User avatar

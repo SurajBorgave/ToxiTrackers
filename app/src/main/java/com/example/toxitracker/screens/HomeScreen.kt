@@ -158,7 +158,10 @@ fun HomeScreen(navController: NavHostController) {
                         },
                         label = { Text(text = stringResource(id = R.string.news)) },
                         selected = selectedTab == 4,
-                        onClick = { selectedTab = 4 },
+                        onClick = { 
+                            selectedTab = 4
+                            navController.navigate(com.example.toxitracker.navigation.Screen.News.route)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
                             selectedTextColor = PrimaryGreen,

@@ -18,6 +18,7 @@ import com.example.toxitracker.screens.GeminiChatScreen
 import com.example.toxitracker.screens.HealthProfileScreen
 import com.example.toxitracker.screens.HomeScreen
 import com.example.toxitracker.screens.LoginScreen
+import com.example.toxitracker.screens.NewsScreen
 import com.example.toxitracker.screens.SignUpScreen
 import com.example.toxitracker.screens.SplashScreen
 import com.example.toxitracker.screens.WelcomeScreen
@@ -31,6 +32,7 @@ sealed class Screen(val route: String) {
     object Home : Screen("home_screen")
     object GeminiChat : Screen("gemini_chat_screen")
     object ApiKeySetup : Screen("api_key_setup_screen")
+    object News : Screen("news_screen")
 }
 
 @Composable
@@ -66,6 +68,9 @@ fun SetupNavGraph(navController: NavHostController) {
                     popUpTo(Screen.ApiKeySetup.route) { inclusive = true }
                 }
             }
+        }
+        composable(route = Screen.News.route) {
+            NewsScreen(navController = navController)
         }
     }
 } 

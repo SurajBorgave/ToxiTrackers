@@ -92,4 +92,14 @@
     <string name="api_key_saved">API Key saved successfully!</string>
     <string name="api_key_privacy">Your API key is stored locally on your device and is never shared with third parties.</string>
     <string name="api_key_error_empty">API Key cannot be empty</string>
+    
+    <!-- Add new string resources at the end of the file, before the closing </resources> tag -->
+    <string name="news_and_alerts">News &amp; Alerts</string>
+    <string name="food_safety_news">Food Safety News</string>
+    <string name="related_to_you">Related to You</string>
+    <string name="trending_topics">Trending Topics</string>
+    <string name="recent_alerts">Recent Alerts</string>
+    <string name="more_news">More News</string>
+    <string name="error_loading_news">Unable to load news. Please check your internet connection.</string>
+    <string name="try_again">Try Again</string>
 </resources>

@@ -57,7 +57,6 @@ dependencies {
     // Coil for image loading and GIF support
     implementation("io.coil-kt:coil-compose:2.5.0")
     implementation("io.coil-kt:coil-gif:2.5.0")
-    
     // ML Kit for Barcode Scanning
     implementation("com.google.mlkit:barcode-scanning:17.2.0")
     
@@ -80,6 +79,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
     implementation(libs.play.services.mlkit.text.recognition.common)
+    // Gemini AI SDK
+    implementation("com.google.ai.client.generativeai:generativeai:0.2.1")
+    
+    // Kotlin coroutines
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    
+    // DataStore Preferences
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

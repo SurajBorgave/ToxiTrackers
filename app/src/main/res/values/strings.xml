@@ -73,7 +73,6 @@
     <string name="scan">Scan</string>
     <string name="bot">Health Bot</string>
     <string name="news">News</string>
-    
     <!-- Barcode Scanner Screen -->
     <string name="scanning_barcode">Scanning Barcode</string>
     <string name="center_barcode">Center the barcode in the frame</string>
@@ -134,4 +133,22 @@
     <string name="calcium">Calcium</string>
     <string name="iron">Iron</string>
     <string name="alcohol">Alcohol</string>
+    <!-- Gemini Chat Screen -->
+    <string name="gemini_chat_title">Nutrition Assistant</string>
+    <string name="gemini_welcome_message">Hello! I\'m your nutritional assistant powered by Gemini AI. Ask me anything about food, nutrition, or ingredients!</string>
+    <string name="type_message_hint">Type your message here...</string>
+    <string name="send">Send</string>
+    <string name="api_key_required">Please set up your Gemini API key first</string>
+    
+    <!-- API Key Setup Screen -->
+    <string name="api_key_setup_title">Connect to Gemini AI</string>
+    <string name="api_key_instructions">How to get a Gemini API Key:</string>
+    <string name="api_key_steps">1. Go to makersuite.google.com\n2. Sign in with your Google account\n3. Go to \'API Keys\' in the left sidebar\n4. Create a new API key\n5. Copy and paste the key below</string>
+    <string name="api_key_label">API Key</string>
+    <string name="api_key_placeholder">AIzaSyAkN7fmeOkdmiFkfwev0sY5n-iBHcwQ1Ok</string>
+    <string name="save_api_key">Save API Key</string>
+    <string name="skip_use_default">Skip (Use Default Key)</string>
+    <string name="api_key_saved">API Key saved successfully!</string>
+    <string name="api_key_privacy">Your API key is stored locally on your device and is never shared with third parties.</string>
+    <string name="api_key_error_empty">API Key cannot be empty</string>
 </resources>

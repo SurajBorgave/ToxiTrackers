@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -73,7 +74,7 @@ fun HomeScreen(navController: NavHostController) {
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
                                 painter = painterResource(id = R.drawable.home),
                                 contentDescription = null,
@@ -91,7 +92,7 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
                                 painter = painterResource(id = R.drawable.compare),
                                 contentDescription = null,
@@ -109,7 +110,7 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
                                 painter = painterResource(id = R.drawable.scanning),
                                 contentDescription = null,
@@ -130,7 +131,7 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
                                 painter = painterResource(id = R.drawable.robot),
                                 contentDescription = null,
@@ -139,7 +140,10 @@ fun HomeScreen(navController: NavHostController) {
                         },
                         label = { Text(text = stringResource(id = R.string.bot)) },
                         selected = selectedTab == 3,
-                        onClick = { selectedTab = 3 },
+                        onClick = { 
+                            selectedTab = 3
+                            navController.navigate(com.example.toxitracker.navigation.Screen.GeminiChat.route)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
                             selectedTextColor = PrimaryGreen,
@@ -148,7 +152,7 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
                                 painter = painterResource(id = R.drawable.news),
                                 contentDescription = null,
@@ -201,6 +205,7 @@ fun HomeScreen(navController: NavHostController) {
 
                 // Profile Image
                 Image(
+
                     painter = painterResource(id = R.drawable.ic_launcher_foreground),
                     contentDescription = "Profile",
                     modifier = Modifier
@@ -226,6 +231,7 @@ fun HomeScreen(navController: NavHostController) {
                     Surface(
                         modifier = Modifier
                             .size(120.dp)
+
                             .clickable { navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route) },
                         color = Color(0xFFADD8E6),
                         shape = CircleShape
@@ -414,7 +420,9 @@ fun HomeScreen(navController: NavHostController) {
                     FeatureCard(
                         icon = R.drawable.robot,
                         title = stringResource(id = R.string.chat_assistant),
-                        onClick = { /* Handle click */ },
+                        onClick = {
+                            navController.navigate(com.example.toxitracker.navigation.Screen.GeminiChat.route)
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }

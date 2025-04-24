@@ -1,12 +1,14 @@
 package com.example.toxitracker.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.toxitracker.screens.BarcodeScannerScreen
+import com.example.toxitracker.screens.GeminiChatScreen
 import com.example.toxitracker.screens.HealthProfileScreen
 import com.example.toxitracker.screens.HomeScreen
 import com.example.toxitracker.screens.LoginScreen
@@ -30,6 +32,8 @@ sealed class Screen(val route: String) {
     object OcrCapture : Screen("ocr_capture/{barcode}") {
         fun createRoute(barcode: String) = "ocr_capture/$barcode"
     }
+    object GeminiChat : Screen("gemini_chat_screen")
+    object ApiKeySetup : Screen("api_key_setup_screen")
 }
 
 @Composable
@@ -56,6 +60,7 @@ fun SetupNavGraph(navController: NavHostController) {
         composable(route = Screen.Home.route) {
             HomeScreen(navController = navController)
         }
+
         composable(route = Screen.BarcodeScanner.route) {
             BarcodeScannerScreen(navController = navController)
         }
@@ -86,6 +91,17 @@ fun SetupNavGraph(navController: NavHostController) {
                 navController = navController,
                 barcode = barcode
             )
+
+            composable(route = Screen.GeminiChat.route) {
+                GeminiChatScreen(navController = navController)
+            }
+            composable(route = Screen.ApiKeySetup.route) {
+                LaunchedEffect(Unit) {
+                    navController.navigate(Screen.GeminiChat.route) {
+                        popUpTo(Screen.ApiKeySetup.route) { inclusive = true }
+                    }
+                }
+            }
         }
     }
-} 
+}

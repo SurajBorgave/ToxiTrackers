@@ -42,20 +42,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import coil.compose.rememberAsyncImagePainter
 import com.example.toxitracker.R
 import com.example.toxitracker.ui.theme.PrimaryGreen
-import androidx.compose.ui.graphics.ColorFilter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,23 +74,14 @@ fun HomeScreen(navController: NavHostController) {
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
-                                painter = painterResource(id = R.drawable.ic_home),
+                                painter = painterResource(id = R.drawable.home),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                colorFilter = if (selectedTab == 0)
-                                    ColorFilter.tint(PrimaryGreen)
-                                else
-                                    ColorFilter.tint(Color.Gray)
+                                modifier = Modifier.size(24.dp)
                             )
                         },
-                        label = {
-                            Text(
-                                text = stringResource(id = R.string.home),
-                                color = if (selectedTab == 0) PrimaryGreen else Color.Gray
-                            )
-                        },
+                        label = { Text(text = stringResource(id = R.string.home)) },
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
                         colors = NavigationBarItemDefaults.colors(
@@ -102,23 +92,14 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
-                                painter = painterResource(id = R.drawable.ic_scan),
+                                painter = painterResource(id = R.drawable.compare),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                colorFilter = if (selectedTab == 1)
-                                    ColorFilter.tint(PrimaryGreen)
-                                else
-                                    ColorFilter.tint(Color.Gray)
+                                modifier = Modifier.size(24.dp)
                             )
                         },
-                        label = {
-                            Text(
-                                text = stringResource(id = R.string.scan),
-                                color = if (selectedTab == 1) PrimaryGreen else Color.Gray
-                            )
-                        },
+                        label = { Text(text = stringResource(id = R.string.compare)) },
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
                         colors = NavigationBarItemDefaults.colors(
@@ -129,25 +110,19 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
-                                painter = painterResource(id = R.drawable.ic_search),
+                                painter = painterResource(id = R.drawable.scanning),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                colorFilter = if (selectedTab == 2)
-                                    ColorFilter.tint(PrimaryGreen)
-                                else
-                                    ColorFilter.tint(Color.Gray)
+                                modifier = Modifier.size(24.dp)
                             )
                         },
-                        label = {
-                            Text(
-                                text = stringResource(id = R.string.search),
-                                color = if (selectedTab == 2) PrimaryGreen else Color.Gray
-                            )
-                        },
+                        label = { Text(text = stringResource(id = R.string.scan)) },
                         selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
+                        onClick = { 
+                            selectedTab = 2
+                            navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
                             selectedTextColor = PrimaryGreen,
@@ -156,25 +131,19 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
-                                painter = painterResource(id = R.drawable.ic_profile),
+                                painter = painterResource(id = R.drawable.robot),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                colorFilter = if (selectedTab == 3)
-                                    ColorFilter.tint(PrimaryGreen)
-                                else
-                                    ColorFilter.tint(Color.Gray)
+                                modifier = Modifier.size(24.dp)
                             )
                         },
-                        label = {
-                            Text(
-                                text = stringResource(id = R.string.profile),
-                                color = if (selectedTab == 3) PrimaryGreen else Color.Gray
-                            )
-                        },
+                        label = { Text(text = stringResource(id = R.string.bot)) },
                         selected = selectedTab == 3,
-                        onClick = { selectedTab = 3 },
+                        onClick = { 
+                            selectedTab = 3
+                            navController.navigate(com.example.toxitracker.navigation.Screen.GeminiChat.route)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
                             selectedTextColor = PrimaryGreen,
@@ -183,25 +152,19 @@ fun HomeScreen(navController: NavHostController) {
                     )
 
                     NavigationBarItem(
-                        icon = {
+                        icon = { 
                             Image(
-                                painter = painterResource(id = R.drawable.ic_menu),
+                                painter = painterResource(id = R.drawable.news),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                colorFilter = if (selectedTab == 4)
-                                    ColorFilter.tint(PrimaryGreen)
-                                else
-                                    ColorFilter.tint(Color.Gray)
+                                modifier = Modifier.size(24.dp)
                             )
                         },
-                        label = {
-                            Text(
-                                text = stringResource(id = R.string.menu),
-                                color = if (selectedTab == 4) PrimaryGreen else Color.Gray
-                            )
-                        },
+                        label = { Text(text = stringResource(id = R.string.news)) },
                         selected = selectedTab == 4,
-                        onClick = { selectedTab = 4 },
+                        onClick = { 
+                            selectedTab = 4
+                            navController.navigate(com.example.toxitracker.navigation.Screen.News.route)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
                             selectedTextColor = PrimaryGreen,
@@ -222,19 +185,18 @@ fun HomeScreen(navController: NavHostController) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 // Logo and App Name
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.ic_leaf),
+                        painter = painterResource(id = R.drawable.app_logo),
                         contentDescription = "App Logo",
-                        modifier = Modifier.size(28.dp),
-                        colorFilter = ColorFilter.tint(PrimaryGreen)
+                        modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -244,43 +206,16 @@ fun HomeScreen(navController: NavHostController) {
                     )
                 }
 
-                // Icons section (search and profile)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Search icon
-                    IconButton(
-                        onClick = { /* Open search */ },
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_search),
-                            contentDescription = "Search",
-                            modifier = Modifier.size(24.dp),
-                            colorFilter = ColorFilter.tint(Color.Gray)
-                        )
-                    }
+                // Profile Image
+                Image(
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    // Profile Image
-                    Surface(
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clickable { /* Open profile */ },
-                        color = Color(0xFFEEEEEE)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_profile),
-                            contentDescription = "Profile",
-                            modifier = Modifier
-                                .padding(8.dp)
-                                .fillMaxSize(),
-                            colorFilter = ColorFilter.tint(Color.Gray)
-                        )
-                    }
-                }
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = "Profile",
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.LightGray)
+                )
             }
 
             // Main content
@@ -298,35 +233,24 @@ fun HomeScreen(navController: NavHostController) {
                 ) {
                     Surface(
                         modifier = Modifier
-                            .size(140.dp)
-                            .clickable { /* Handle scan click */ },
-                        color = PrimaryGreen,
-                        shape = CircleShape,
-                        shadowElevation = 4.dp
+                            .size(120.dp)
+
+                            .clickable { navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route) },
+                        color = Color(0xFFADD8E6),
+                        shape = CircleShape
                     ) {
                         Box(
                             contentAlignment = Alignment.Center
                         ) {
-                            // Pulse animation around the button
-                            Box(
-                                modifier = Modifier
-                                    .size(120.dp)
-                                    .background(Color.White.copy(alpha = 0.2f), CircleShape)
-                            )
-                            
-                            // Scanner frame image
                             Image(
-                                painter = painterResource(id = R.drawable.ic_scanner_frame),
+                                painter = painterResource(id = R.drawable.scan),
                                 contentDescription = "Scan",
-                                modifier = Modifier
-                                    .size(60.dp)
-                                    .padding(4.dp),
-                                colorFilter = ColorFilter.tint(Color.White)
+                                modifier = Modifier.size(48.dp)
                             )
                         }
                     }
                 }
-                
+
                 // "Tap to scan" text
                 Text(
                     text = stringResource(id = R.string.tap_to_scan),
@@ -337,7 +261,7 @@ fun HomeScreen(navController: NavHostController) {
                         .padding(bottom = 24.dp),
                     textAlign = TextAlign.Center
                 )
-                
+
                 // Recent Scans Section
                 Text(
                     text = stringResource(id = R.string.recent_scans),
@@ -345,7 +269,7 @@ fun HomeScreen(navController: NavHostController) {
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
-                
+
                 // Recent Scans Cards (horizontal scrollable)
                 Row(
                     modifier = Modifier
@@ -359,44 +283,31 @@ fun HomeScreen(navController: NavHostController) {
                             .width(180.dp)
                             .clickable { /* Handle click */ },
                         shape = RoundedCornerShape(16.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                     ) {
                         Column {
                             // Product Image
-                            Box(
+                            Image(
+                                painter = painterResource(id = R.drawable.sample_burger),
+                                contentDescription = "Product",
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(120.dp)
-                                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                                    .background(Color(0xFFF5F5F5)) // Light gray background
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.sample_burger),
-                                    contentDescription = "Product",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(8.dp),
-                                    contentScale = ContentScale.Fit
-                                )
-                            }
-                            
+                                    .height(120.dp),
+                                contentScale = ContentScale.Crop
+                            )
+
                             // Product Details
                             Column(
                                 modifier = Modifier.padding(12.dp)
                             ) {
                                 Text(
-                                    text = "Burger King Whopper",
+                                    text = stringResource(id = R.string.product_name),
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    fontWeight = FontWeight.Bold
                                 )
-                                
+
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 4.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -405,79 +316,7 @@ fun HomeScreen(navController: NavHostController) {
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.Gray
                                     )
-                                    
-                                    // Health Score
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .background(PrimaryGreen, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "65",
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    // Second Recent Scan
-                    Card(
-                        modifier = Modifier
-                            .width(180.dp)
-                            .clickable { /* Handle click */ },
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column {
-                            // Product Image
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(120.dp)
-                                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                                    .background(Color(0xFFF5F5F5)) // Light gray background
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.sample_granola),
-                                    contentDescription = "Product",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(8.dp),
-                                    contentScale = ContentScale.Fit
-                                )
-                            }
-                            
-                            // Product Details
-                            Column(
-                                modifier = Modifier.padding(12.dp)
-                            ) {
-                                Text(
-                                    text = "Nature Valley Granola",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(id = R.string.scanned_time_ago, "5h"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Gray
-                                    )
-                                    
+
                                     // Health Score
                                     Box(
                                         modifier = Modifier
@@ -496,8 +335,52 @@ fun HomeScreen(navController: NavHostController) {
                             }
                         }
                     }
+
+                    // Second Recent Scan
+                    Card(
+                        modifier = Modifier
+                            .width(180.dp)
+                            .clickable { /* Handle click */ },
+                        shape = RoundedCornerShape(16.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    ) {
+                        Column {
+                            // Product Image
+                            Image(
+                                painter = painterResource(id = R.drawable.sample_granola),
+                                contentDescription = "Product",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp),
+                                contentScale = ContentScale.Crop
+                            )
+
+                            // Product Details
+                            Column(
+                                modifier = Modifier.padding(12.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.product_name),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(id = R.string.scanned_time_ago, "2h"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.Gray
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                
+
                 // Feature Cards Grid
                 Row(
                     modifier = Modifier
@@ -512,7 +395,7 @@ fun HomeScreen(navController: NavHostController) {
                         onClick = { /* Handle click */ },
                         modifier = Modifier.weight(1f)
                     )
-                    
+
                     // Health Profile Card
                     FeatureCard(
                         icon = R.drawable.ic_health_profile,
@@ -521,7 +404,7 @@ fun HomeScreen(navController: NavHostController) {
                         modifier = Modifier.weight(1f)
                     )
                 }
-                
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -530,17 +413,19 @@ fun HomeScreen(navController: NavHostController) {
                 ) {
                     // Saved Items Card
                     FeatureCard(
-                        icon = R.drawable.ic_saved,
+                        icon = R.drawable.bookmark,
                         title = stringResource(id = R.string.saved_items),
                         onClick = { /* Handle click */ },
                         modifier = Modifier.weight(1f)
                     )
-                    
+
                     // Chat Assistant Card
                     FeatureCard(
-                        icon = R.drawable.ic_chat,
+                        icon = R.drawable.robot,
                         title = stringResource(id = R.string.chat_assistant),
-                        onClick = { /* Handle click */ },
+                        onClick = {
+                            navController.navigate(com.example.toxitracker.navigation.Screen.GeminiChat.route)
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -571,21 +456,17 @@ fun FeatureCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Using Image instead of Icon for better PNG handling
             Image(
                 painter = painterResource(id = icon),
                 contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                colorFilter = ColorFilter.tint(PrimaryGreen)
+                modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.Center,
-                color = Color.DarkGray,
-                fontWeight = FontWeight.Medium
+                textAlign = TextAlign.Center
             )
         }
     }
-} 
+}

@@ -1,5 +1,7 @@
 package com.example.toxitracker.screens
 
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
@@ -30,15 +33,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +54,10 @@ import androidx.navigation.NavHostController
 import com.example.toxitracker.R
 import com.example.toxitracker.navigation.Screen
 import com.example.toxitracker.ui.theme.PrimaryGreen
+import com.example.toxitracker.utils.FirebaseAuthManager
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @Composable
 fun HealthProfileScreen(navController: NavHostController) {
@@ -69,6 +79,14 @@ fun HealthProfileScreen(navController: NavHostController) {
         "Vegan", "Vegetarian", "Pescatarian", "Keto", "Paleo", "Low-carb"
     )
     val selectedDietaryPreferences = remember { mutableStateOf(setOf<String>()) }
+    
+    val context = LocalContext.current
+    val authManager = remember { FirebaseAuthManager(context) }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+    val coroutineScope = rememberCoroutineScope()
+    var isLoading by remember { mutableStateOf(false) }
+    
+    val currentUser = authManager.getCurrentUser()
     
     Column(
         modifier = Modifier
@@ -245,8 +263,72 @@ fun HealthProfileScreen(navController: NavHostController) {
         // Continue button
         ElevatedButton(
             onClick = { 
-                navController.navigate(Screen.Home.route) {
-                    popUpTo(Screen.HealthProfile.route) { inclusive = true }
+                coroutineScope.launch {
+                    isLoading = true
+                    
+                    try {
+                        if (currentUser != null) {
+                            val healthProfileData = hashMapOf(
+                                "age" to age,
+                                "gender" to selectedGender,
+                                "healthConditions" to selectedHealthConditions.value.toList(),
+                                "allergies" to selectedAllergies.value.toList(),
+                                "dietaryPreferences" to selectedDietaryPreferences.value.toList(),
+                                "updatedAt" to System.currentTimeMillis()
+                            )
+                            
+                            // Try to save the health profile data
+                            try {
+                                firestore.collection("users")
+                                    .document(currentUser.uid)
+                                    .collection("healthProfile")
+                                    .document("profile")
+                                    .set(healthProfileData)
+                                    .await()
+                                
+                                // Show success message
+                                Toast.makeText(
+                                    context,
+                                    "Health profile saved successfully!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } catch (e: Exception) {
+                                // Show error message but continue to home screen
+                                Log.e("HealthProfileScreen", "Failed to save health profile: ${e.message}")
+                                Toast.makeText(
+                                    context,
+                                    "Failed to save health profile. You can try again later.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        } else {
+                            // Not logged in
+                            Toast.makeText(
+                                context,
+                                "Sign in failed. Please try again.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        
+                        // Always navigate to home screen, even if there was an error
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.HealthProfile.route) { inclusive = true }
+                        }
+                    } catch (e: Exception) {
+                        Log.e("HealthProfileScreen", "Error: ${e.message}", e)
+                        Toast.makeText(
+                            context,
+                            "An error occurred. Please try again.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        
+                        // Still navigate to home to avoid trapping the user
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.HealthProfile.route) { inclusive = true }
+                        }
+                    } finally {
+                        isLoading = false
+                    }
                 }
             },
             modifier = Modifier
@@ -255,14 +337,23 @@ fun HealthProfileScreen(navController: NavHostController) {
             colors = ButtonDefaults.elevatedButtonColors(
                 containerColor = PrimaryGreen
             ),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(8.dp),
+            enabled = !isLoading
         ) {
-            Text(
-                text = stringResource(id = R.string.continue_button),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(id = R.string.continue_button),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
         }
         
         // Skip for now link
@@ -277,7 +368,8 @@ fun HealthProfileScreen(navController: NavHostController) {
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.HealthProfile.route) { inclusive = true }
                     }
-                }
+                },
+                enabled = !isLoading
             ) {
                 Text(
                     text = stringResource(id = R.string.skip_for_now),

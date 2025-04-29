@@ -1,5 +1,9 @@
 package com.example.toxitracker.screens
 
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
@@ -30,11 +35,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,12 +55,78 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.toxitracker.R
 import com.example.toxitracker.navigation.Screen
+import com.example.toxitracker.utils.FirebaseAuthManager
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(navController: NavHostController) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val authManager = remember { FirebaseAuthManager(context) }
+    
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        coroutineScope.launch {
+            isLoading = true
+            try {
+                Log.d("LoginScreen", "Handling Google sign-in result")
+                val account = try {
+                    task.getResult(ApiException::class.java)
+                } catch (e: ApiException) {
+                    Log.e("LoginScreen", "Google sign-in failed with code: ${e.statusCode}", e)
+                    Toast.makeText(
+                        context,
+                        "Google sign-in failed: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    isLoading = false
+                    return@launch
+                }
+                
+                Log.d("LoginScreen", "Google sign-in successful, authenticating with Firebase")
+                val authResult = authManager.handleGoogleSignInResult(task)
+                
+                if (authResult.isSuccess) {
+                    Log.d("LoginScreen", "Firebase authentication successful, navigating to home screen")
+                    val (user, _) = authResult.getOrNull()!!
+                    val username = user.displayName ?: authManager.getUsernameForUser(user.uid)
+                    Toast.makeText(context, "Welcome back, $username!", Toast.LENGTH_SHORT).show()
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                } else {
+                    val exception = authResult.exceptionOrNull()
+                    Log.e("LoginScreen", "Firebase authentication failed", exception)
+                    errorMessage = "Authentication failed: ${exception?.message ?: "Unknown error"}"
+                    Toast.makeText(
+                        context,
+                        errorMessage,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                Log.e("LoginScreen", "Error during Google sign-in", e)
+                errorMessage = "Error: ${e.message ?: "Unknown error"}"
+                Toast.makeText(
+                    context,
+                    errorMessage,
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                isLoading = false
+            }
+        }
+    }
     
     Column(
         modifier = Modifier
@@ -98,7 +171,8 @@ fun LoginScreen(navController: NavHostController) {
             ),
             keyboardActions = KeyboardActions(
                 onNext = { focusManager.moveFocus(FocusDirection.Down) }
-            )
+            ),
+            isError = errorMessage != null
         )
         
         // Password field
@@ -118,8 +192,19 @@ fun LoginScreen(navController: NavHostController) {
             ),
             keyboardActions = KeyboardActions(
                 onDone = { focusManager.clearFocus() }
-            )
+            ),
+            isError = errorMessage != null
         )
+        
+        // Error message
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage!!,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
+            )
+        }
         
         // Forgot password
         Box(
@@ -129,7 +214,40 @@ fun LoginScreen(navController: NavHostController) {
             contentAlignment = Alignment.CenterEnd
         ) {
             TextButton(
-                onClick = { /* TODO: Forgot password functionality */ }
+                onClick = {
+                    if (email.isNotEmpty()) {
+                        coroutineScope.launch {
+                            try {
+                                val result = authManager.resetPassword(email)
+                                if (result.isSuccess) {
+                                    Toast.makeText(
+                                        context,
+                                        "Password reset email sent to $email",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        "Failed to send reset email: ${result.exceptionOrNull()?.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            } catch (e: Exception) {
+                                Toast.makeText(
+                                    context,
+                                    "Error: ${e.message}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "Please enter your email address first",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             ) {
                 Text(
                     text = stringResource(id = R.string.forgot_password),
@@ -142,9 +260,41 @@ fun LoginScreen(navController: NavHostController) {
         // Login button
         ElevatedButton(
             onClick = { 
-                // Navigate directly to HomeScreen after login
-                navController.navigate(Screen.Home.route) {
-                    popUpTo(Screen.Login.route) { inclusive = true }
+                coroutineScope.launch {
+                    isLoading = true
+                    errorMessage = null
+                    
+                    if (email.isBlank() || password.isBlank()) {
+                        errorMessage = "Please fill in all fields"
+                        isLoading = false
+                        return@launch
+                    }
+                    
+                    try {
+                        val result = authManager.signInWithEmail(email, password)
+                        if (result.isSuccess) {
+                            // Get the username for the welcome message
+                            val user = result.getOrNull()!!
+                            val username = authManager.getUsernameForUser(user.uid)
+                            
+                            // Navigate to HomeScreen after successful login
+                            Toast.makeText(context, "Welcome back, $username!", Toast.LENGTH_SHORT).show()
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        } else {
+                            val exception = result.exceptionOrNull()
+                            Log.e("LoginScreen", "Login failed", exception)
+                            errorMessage = "Login failed: ${exception?.message ?: "Invalid credentials"}"
+                            Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+                        }
+                    } catch (e: Exception) {
+                        Log.e("LoginScreen", "Exception during login", e)
+                        errorMessage = "Error: ${e.message}"
+                        Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+                    } finally {
+                        isLoading = false
+                    }
                 }
             },
             modifier = Modifier
@@ -153,14 +303,23 @@ fun LoginScreen(navController: NavHostController) {
             colors = ButtonDefaults.elevatedButtonColors(
                 containerColor = Color(0xFF4CAF50) // Green color
             ),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(8.dp),
+            enabled = !isLoading
         ) {
-            Text(
-                text = stringResource(id = R.string.login),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(id = R.string.login),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
         }
         
         // Divider with "or" text
@@ -191,7 +350,10 @@ fun LoginScreen(navController: NavHostController) {
         
         // Social login options
         OutlinedButton(
-            onClick = { /* TODO: Google login */ },
+            onClick = { 
+                val signInIntent = authManager.getGoogleSignInIntent()
+                googleSignInLauncher.launch(signInIntent)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
@@ -199,7 +361,8 @@ fun LoginScreen(navController: NavHostController) {
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = MaterialTheme.colorScheme.onSurface
-            )
+            ),
+            enabled = !isLoading
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -220,7 +383,7 @@ fun LoginScreen(navController: NavHostController) {
         }
         
         OutlinedButton(
-            onClick = { /* TODO: Apple login */ },
+            onClick = { /* Apple login not implemented */ },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
@@ -228,7 +391,8 @@ fun LoginScreen(navController: NavHostController) {
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = MaterialTheme.colorScheme.onSurface
-            )
+            ),
+            enabled = !isLoading
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

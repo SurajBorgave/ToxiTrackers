@@ -18,6 +18,19 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import com.google.android.gms.tasks.Task
+
+/**
+ * Extension function to handle Tasks as a suspending function
+ */
+suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
+    addOnSuccessListener { result ->
+        continuation.resume(result)
+    }
+    addOnFailureListener { exception ->
+        continuation.resumeWithException(exception)
+    }
+}
 
 /**
  * Utility class to handle OCR processing using ML Kit's text recognition
@@ -29,22 +42,22 @@ class OcrProcessor(private val context: Context) {
     /**
      * Process an image from a URI and extract text using ML Kit
      */
-    suspend fun processImage(imageUri: Uri): Text? = withContext(Dispatchers.IO) {
-        try {
+    suspend fun processImage(imageUri: Uri): Text? {
+        return try {
             val image = InputImage.fromFilePath(context, imageUri)
-            return@withContext suspendCancellableCoroutine { continuation ->
-                recognizer.process(image)
-                    .addOnSuccessListener { text ->
-                        continuation.resume(text)
-                    }
-                    .addOnFailureListener { e ->
-                        Log.e("OcrProcessor", "Text recognition failed: ${e.message}")
-                        continuation.resume(null)
-                    }
+            val result = recognizer.process(image)
+                .await()
+            
+            if (result != null) {
+                Log.d("OcrProcessor", "Text recognition successful")
+                result
+            } else {
+                Log.e("OcrProcessor", "Text recognition failed - result is null")
+                null
             }
         } catch (e: Exception) {
-            Log.e("OcrProcessor", "Error processing image: ${e.message}")
-            return@withContext null
+            Log.e("OcrProcessor", "Error processing image", e)
+            null
         }
     }
     
@@ -92,6 +105,8 @@ class OcrProcessor(private val context: Context) {
                     // Delete temporary file
                     if (it.scheme == "file") {
                         it.toFile().delete()
+                    } else {
+                        Log.d("OcrProcessor", "Not a file URI, skipping deletion")
                     }
                 }
             } catch (e: Exception) {

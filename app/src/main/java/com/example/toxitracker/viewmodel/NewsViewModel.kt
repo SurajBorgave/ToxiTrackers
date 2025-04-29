@@ -12,10 +12,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 sealed class NewsUiState {
     data object Loading : NewsUiState()
@@ -109,10 +109,14 @@ class NewsViewModel(private val newsRepository: NewsRepository) : ViewModel() {
     // Format the published date to a readable format
     fun formatPublishedDate(dateString: String): String {
         return try {
-            val instant = Instant.parse(dateString)
-            val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
-                .withZone(ZoneId.systemDefault())
-            formatter.format(instant)
+            // Parse ISO 8601 date string
+            val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+            parser.timeZone = TimeZone.getTimeZone("UTC")
+            val date = parser.parse(dateString) ?: return dateString
+            
+            // Format to readable date
+            val formatter = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
+            formatter.format(date)
         } catch (e: Exception) {
             dateString
         }

@@ -1,5 +1,9 @@
 package com.example.toxitracker.screens
 
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
@@ -28,14 +33,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,6 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.toxitracker.R
 import com.example.toxitracker.navigation.Screen
+import com.example.toxitracker.utils.FirebaseAuthManager
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
+import kotlinx.coroutines.launch
 
 @Composable
 fun SignUpScreen(navController: NavHostController) {
@@ -56,6 +68,81 @@ fun SignUpScreen(navController: NavHostController) {
     var confirmPassword by remember { mutableStateOf("") }
     var acceptTerms by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    
+    val context = LocalContext.current
+    val authManager = remember { FirebaseAuthManager(context) }
+    val coroutineScope = rememberCoroutineScope()
+    var isLoading by remember { mutableStateOf(false) }
+    
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        coroutineScope.launch {
+            isLoading = true
+            try {
+                Log.d("SignUpScreen", "Handling Google sign-in result")
+                val account = try {
+                    task.getResult(ApiException::class.java)
+                } catch (e: ApiException) {
+                    Log.e("SignUpScreen", "Google sign-in failed with code: ${e.statusCode}", e)
+                    Toast.makeText(
+                        context,
+                        "Google sign-in failed: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    isLoading = false
+                    return@launch
+                }
+                
+                Log.d("SignUpScreen", "Google sign-in successful, authenticating with Firebase")
+                val authResult = authManager.handleGoogleSignInResult(task)
+                
+                if (authResult.isSuccess) {
+                    val (user, isExistingUser) = authResult.getOrNull()!!
+                    
+                    if (isExistingUser) {
+                        // User already exists, get their username
+                        val username = user.displayName ?: authManager.getUsernameForUser(user.uid)
+                        Log.d("SignUpScreen", "Google user already exists, signing in")
+                        Toast.makeText(
+                            context,
+                            "Welcome back, $username!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        // Navigate directly to Home for existing users
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.SignUp.route) { inclusive = true }
+                        }
+                    } else {
+                        Log.d("SignUpScreen", "Firebase authentication successful, navigating to health profile")
+                        Toast.makeText(context, "Sign in successful!", Toast.LENGTH_SHORT).show()
+                        // For new users, navigate to health profile
+                        navController.navigate(Screen.HealthProfile.route) {
+                            popUpTo(Screen.SignUp.route) { inclusive = true }
+                        }
+                    }
+                } else {
+                    val exception = authResult.exceptionOrNull()
+                    Log.e("SignUpScreen", "Firebase authentication failed", exception)
+                    Toast.makeText(
+                        context,
+                        "Authentication failed: ${exception?.message ?: "Unknown error"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                Log.e("SignUpScreen", "Error during Google sign-in", e)
+                Toast.makeText(
+                    context,
+                    "Error: ${e.message ?: "Unknown error"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                isLoading = false
+            }
+        }
+    }
     
     Column(
         modifier = Modifier
@@ -186,10 +273,74 @@ fun SignUpScreen(navController: NavHostController) {
         // Sign Up button
         ElevatedButton(
             onClick = { 
-                // In a real app, we would validate and create account
-                // For now, just navigate to health profile setup
-                navController.navigate(Screen.HealthProfile.route) {
-                    popUpTo(Screen.SignUp.route) { inclusive = true }
+                coroutineScope.launch {
+                    isLoading = true
+                    try {
+                        // Validate password match first
+                        if (password != confirmPassword) {
+                            Toast.makeText(context, "Passwords do not match", Toast.LENGTH_SHORT).show()
+                            isLoading = false
+                            return@launch
+                        }
+                        
+                        // Validate input fields
+                        if (email.isBlank() || password.isBlank() || username.isBlank()) {
+                            Toast.makeText(context, "Please fill in all fields", Toast.LENGTH_SHORT).show()
+                            isLoading = false
+                            return@launch
+                        }
+                        
+                        if (password.length < 6) {
+                            Toast.makeText(context, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show()
+                            isLoading = false
+                            return@launch
+                        }
+                        
+                        Log.d("SignUpScreen", "Attempting to sign up with email: $email")
+                        val result = authManager.signUpWithEmail(email, password, username)
+                        if (result.isSuccess) {
+                            val (user, isExistingUser) = result.getOrNull()!!
+                            
+                            if (isExistingUser) {
+                                // User already exists, get their username and show welcome back message
+                                val existingUsername = authManager.getUsernameForUser(user.uid)
+                                Log.d("SignUpScreen", "User already exists, signing in instead")
+                                Toast.makeText(
+                                    context,
+                                    "Welcome back, $existingUsername!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                // Navigate directly to Home screen for existing users
+                                navController.navigate(Screen.Home.route) {
+                                    popUpTo(Screen.SignUp.route) { inclusive = true }
+                                }
+                            } else {
+                                Log.d("SignUpScreen", "Sign up successful, navigating to health profile")
+                                Toast.makeText(context, "Sign up successful!", Toast.LENGTH_SHORT).show()
+                                // Navigate to HealthProfile for new users
+                                navController.navigate(Screen.HealthProfile.route) {
+                                    popUpTo(Screen.SignUp.route) { inclusive = true }
+                                }
+                            }
+                        } else {
+                            val exception = result.exceptionOrNull()
+                            Log.e("SignUpScreen", "Sign up failed", exception)
+                            Toast.makeText(
+                                context,
+                                "Sign up failed: ${exception?.message ?: "Unknown error"}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    } catch (e: Exception) {
+                        Log.e("SignUpScreen", "Exception during sign up", e)
+                        Toast.makeText(
+                            context,
+                            "Error: ${e.message ?: "Unknown error"}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } finally {
+                        isLoading = false
+                    }
                 }
             },
             modifier = Modifier
@@ -201,14 +352,22 @@ fun SignUpScreen(navController: NavHostController) {
             shape = RoundedCornerShape(8.dp),
             enabled = email.isNotEmpty() && username.isNotEmpty() && 
                      password.isNotEmpty() && confirmPassword.isNotEmpty() && 
-                     password == confirmPassword && acceptTerms
+                     password == confirmPassword && acceptTerms && !isLoading
         ) {
-            Text(
-                text = stringResource(id = R.string.sign_up),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(id = R.string.sign_up),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
         }
         
         // Divider with "or" text
@@ -239,7 +398,10 @@ fun SignUpScreen(navController: NavHostController) {
         
         // Social signup options
         OutlinedButton(
-            onClick = { /* TODO: Google signup */ },
+            onClick = { 
+                val signInIntent = authManager.getGoogleSignInIntent()
+                googleSignInLauncher.launch(signInIntent)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)

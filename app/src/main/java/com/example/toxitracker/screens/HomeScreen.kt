@@ -208,13 +208,13 @@ fun HomeScreen(navController: NavHostController) {
 
                 // Profile Image
                 Image(
-
                     painter = painterResource(id = R.drawable.ic_launcher_foreground),
                     contentDescription = "Profile",
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(Color.LightGray)
+                        .clickable { navController.navigate(com.example.toxitracker.navigation.Screen.Profile.route) }
                 )
             }
 
@@ -234,8 +234,9 @@ fun HomeScreen(navController: NavHostController) {
                     Surface(
                         modifier = Modifier
                             .size(120.dp)
-
-                            .clickable { navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route) },
+                            .clickable { 
+                                navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route)
+                            },
                         color = Color(0xFFADD8E6),
                         shape = CircleShape
                     ) {
@@ -400,7 +401,7 @@ fun HomeScreen(navController: NavHostController) {
                     FeatureCard(
                         icon = R.drawable.ic_health_profile,
                         title = stringResource(id = R.string.health_profile),
-                        onClick = { /* Handle click */ },
+                        onClick = { navController.navigate(com.example.toxitracker.navigation.Screen.Profile.route) },
                         modifier = Modifier.weight(1f)
                     )
                 }

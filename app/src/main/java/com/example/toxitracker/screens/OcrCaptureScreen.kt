@@ -86,10 +86,11 @@ fun OcrCaptureScreen(
         if (success && imageUri != null) {
             isProcessing = true
             coroutineScope.launch {
-                extractedText = ocrProcessor.processImage(imageUri!!)
+                val ocrResult = ocrProcessor.processImage(imageUri!!)
+                extractedText = ocrResult
                 
                 // Auto-categorize text into ingredients and nutrition
-                val text = extractedText?.text ?: ""
+                val text = ocrResult?.text ?: ""
                 val (ingredients, nutrition) = categorizeText(text)
                 
                 if (selectedTabIndex == 0) { // Ingredients tab
@@ -111,9 +112,11 @@ fun OcrCaptureScreen(
             imageUri = uri
             isProcessing = true
             coroutineScope.launch {
-                extractedText = ocrProcessor.processImage(uri)
+                val ocrResult = ocrProcessor.processImage(uri)
+                extractedText = ocrResult
+                
                 // Auto-categorize text into ingredients and nutrition
-                val text = extractedText?.text ?: ""
+                val text = ocrResult?.text ?: ""
                 val (ingredients, nutrition) = categorizeText(text)
                 
                 if (selectedTabIndex == 0) { // Ingredients tab

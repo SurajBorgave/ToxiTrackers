@@ -1,5 +1,6 @@
 package com.example.toxitracker.screens
 
+import android.app.Activity
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -77,6 +78,20 @@ fun SignUpScreen(navController: NavHostController) {
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        // First check if the result is OK
+        if (result.resultCode != Activity.RESULT_OK) {
+            Log.e("SignUpScreen", "Google sign-in failed with result code: ${result.resultCode}")
+            Toast.makeText(context, "Google sign-in was canceled", Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        
+        // Check if there's data in the result
+        if (result.data == null) {
+            Log.e("SignUpScreen", "Google sign-in returned null data")
+            Toast.makeText(context, "Google sign-in failed", Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        
         val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
         coroutineScope.launch {
             isLoading = true
@@ -297,34 +312,20 @@ fun SignUpScreen(navController: NavHostController) {
                         }
                         
                         Log.d("SignUpScreen", "Attempting to sign up with email: $email")
-                        val result = authManager.signUpWithEmail(email, password, username)
+                        
+                        // Create account but don't sign in yet - we need email verification first
+                        val result = authManager.createAccountWithEmail(email, password, username)
+                        
                         if (result.isSuccess) {
-                            val (user, isExistingUser) = result.getOrNull()!!
+                            val tempDocId = result.getOrNull()!!
+                            Log.d("SignUpScreen", "Account creation successful, navigating to verification")
+                            Toast.makeText(context, "Verification code sent to your email", Toast.LENGTH_SHORT).show()
                             
-                            if (isExistingUser) {
-                                // User already exists, get their username and show welcome back message
-                                val existingUsername = authManager.getUsernameForUser(user.uid)
-                                Log.d("SignUpScreen", "User already exists, signing in instead")
-                                Toast.makeText(
-                                    context,
-                                    "Welcome back, $existingUsername!",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                // Navigate directly to Home screen for existing users
-                                navController.navigate(Screen.Home.route) {
-                                    popUpTo(Screen.SignUp.route) { inclusive = true }
-                                }
-                            } else {
-                                Log.d("SignUpScreen", "Sign up successful, navigating to health profile")
-                                Toast.makeText(context, "Sign up successful!", Toast.LENGTH_SHORT).show()
-                                // Navigate to HealthProfile for new users
-                                navController.navigate(Screen.HealthProfile.route) {
-                                    popUpTo(Screen.SignUp.route) { inclusive = true }
-                                }
-                            }
+                            // Navigate to email verification screen
+                            navController.navigate(Screen.EmailVerification.createRoute(email, tempDocId))
                         } else {
                             val exception = result.exceptionOrNull()
-                            Log.e("SignUpScreen", "Sign up failed", exception)
+                            Log.e("SignUpScreen", "Sign up initiation failed", exception)
                             Toast.makeText(
                                 context,
                                 "Sign up failed: ${exception?.message ?: "Unknown error"}",
@@ -400,7 +401,17 @@ fun SignUpScreen(navController: NavHostController) {
         OutlinedButton(
             onClick = { 
                 val signInIntent = authManager.getGoogleSignInIntent()
-                googleSignInLauncher.launch(signInIntent)
+                
+                // Check if there was an error obtaining the sign-in intent
+                val error = signInIntent.getStringExtra("error")
+                if (error != null) {
+                    // Show error message and don't launch the intent
+                    Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+                    Log.e("SignUpScreen", "Google Sign-In error: $error")
+                } else {
+                    // Launch the sign-in intent
+                    googleSignInLauncher.launch(signInIntent)
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()

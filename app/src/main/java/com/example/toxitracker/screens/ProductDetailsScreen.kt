@@ -82,6 +82,10 @@ fun ProductDetailsScreen(
     var ocrIngredientsText by remember { mutableStateOf<String?>(null) }
     var ocrNutritionalText by remember { mutableStateOf<String?>(null) }
     
+    // For manual barcode entry
+    var isManualEntry by remember { mutableStateOf(barcode == "manual") }
+    var manualBarcode by remember { mutableStateOf("") }
+    
     val coroutineScope = rememberCoroutineScope()
     val productRepository = remember { ProductRepository() }
     
@@ -124,7 +128,7 @@ fun ProductDetailsScreen(
     }
     
     LaunchedEffect(barcode) {
-        if (barcode != null) {
+        if (barcode != null && barcode != "manual") {
             coroutineScope.launch {
                 try {
                     isLoading = true
@@ -141,8 +145,11 @@ fun ProductDetailsScreen(
                     isLoading = false
                 }
             }
-        } else {
+        } else if (barcode != "manual") {
             error = "Invalid barcode"
+            isLoading = false
+        } else {
+            // Manual entry mode
             isLoading = false
         }
     }
@@ -181,7 +188,66 @@ fun ProductDetailsScreen(
                 )
             }
             
-            if (isLoading) {
+            if (isManualEntry) {
+                // Manual barcode entry UI
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.manual_barcode_entry),
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.Bold
+                        )
+                        
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        androidx.compose.material3.OutlinedTextField(
+                            value = manualBarcode,
+                            onValueChange = { manualBarcode = it.trim() },
+                            label = { Text(stringResource(id = R.string.enter_barcode)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                            )
+                        )
+                        
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        Button(
+                            onClick = {
+                                if (manualBarcode.isNotEmpty()) {
+                                    // Navigate to product details with entered barcode
+                                    navController.navigate(
+                                        com.example.toxitracker.navigation.Screen.ProductDetails.createRoute(manualBarcode)
+                                    ) {
+                                        // Pop the current manual entry screen
+                                        popUpTo(navController.currentBackStackEntry?.destination?.route ?: "") { 
+                                            inclusive = true 
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = manualBarcode.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PrimaryGreen,
+                                disabledContainerColor = Color.Gray
+                            )
+                        ) {
+                            Text(stringResource(id = R.string.search))
+                        }
+                    }
+                }
+            } else if (isLoading) {
                 // Loading UI
                 Box(
                     modifier = Modifier

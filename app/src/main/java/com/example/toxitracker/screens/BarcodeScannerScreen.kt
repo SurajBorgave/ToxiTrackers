@@ -36,9 +36,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +72,11 @@ import com.example.toxitracker.R
 import com.example.toxitracker.ui.theme.PrimaryGreen
 import com.example.toxitracker.util.BarcodeScanAnalyzer
 import com.example.toxitracker.util.RequestCameraPermission
+import com.example.toxitracker.util.TextRecognizerAnalyzer
+import com.example.toxitracker.utils.FirebaseAuthManager
+import com.example.toxitracker.utils.IngredientsDataManager
 import com.google.mlkit.vision.barcode.common.Barcode
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 
 @Composable
@@ -77,14 +84,27 @@ fun BarcodeScannerScreen(
     navController: NavHostController
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var hasCameraPermission by remember { mutableStateOf(false) }
     var isFlashEnabled by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     
-    // Handle barcode detection result
+    // Current scanning mode
+    var scanMode by remember { mutableStateOf(ScanMode.BARCODE) }
+    
+    // For barcode detection
     var detectedBarcodes by remember { mutableStateOf<List<Barcode>?>(null) }
     var isNavigating by remember { mutableStateOf(false) }
     var barcodeDetected by remember { mutableStateOf(false) }
+    
+    // For text recognition
+    var isProcessingIngredients by remember { mutableStateOf(false) }
+    var ingredientSaveSuccess by remember { mutableStateOf<Boolean?>(null) }
+    var currentBarcode by remember { mutableStateOf<String?>(null) }
+    
+    // Auth manager to get current user
+    val authManager = remember { FirebaseAuthManager(context) }
+    val ingredientsManager = remember { IngredientsDataManager() }
     
     // Animation values
     val scannerAlpha by animateFloatAsState(
@@ -103,54 +123,95 @@ fun BarcodeScannerScreen(
     
     Box(modifier = Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
-            CameraPreview(
-                context = context,
-                onBarcodeDetected = { barcodes ->
-                    if (!isNavigating && barcodes.isNotEmpty()) {
-                        detectedBarcodes = barcodes
-                        // Get the first valid barcode
-                        val barcode = barcodes.firstOrNull { !it.rawValue.isNullOrEmpty() }
-                        
-                        barcode?.let { validBarcode ->
-                            val barcodeValue = validBarcode.rawValue
-                            
-                            if (barcodeValue != null) {
-                                Log.d("BarcodeScannerScreen", "Barcode detected: $barcodeValue (Format: ${validBarcode.format})")
+            when (scanMode) {
+                ScanMode.BARCODE -> {
+                    // Barcode scanning mode
+                    CameraPreviewForBarcode(
+                        context = context,
+                        onBarcodeDetected = { barcodes ->
+                            if (!isNavigating && barcodes.isNotEmpty()) {
+                                detectedBarcodes = barcodes
+                                // Get the first valid barcode
+                                val barcode = barcodes.firstOrNull { !it.rawValue.isNullOrEmpty() }
                                 
-                                // Normalize barcode format if needed (some APIs prefer certain formats)
-                                val normalizedBarcode = when (validBarcode.format) {
-                                    Barcode.FORMAT_UPC_A, 
-                                    Barcode.FORMAT_UPC_E,
-                                    Barcode.FORMAT_EAN_8,
-                                    Barcode.FORMAT_EAN_13 -> {
-                                        // These are product barcodes, use as is
-                                        barcodeValue
-                                    }
-                                    else -> {
-                                        // Other formats, try to use as is but log a warning
-                                        Log.w("BarcodeScannerScreen", "Non-standard product barcode format: ${validBarcode.format}")
-                                        barcodeValue
+                                barcode?.let { validBarcode ->
+                                    val barcodeValue = validBarcode.rawValue
+                                    
+                                    if (barcodeValue != null) {
+                                        Log.d("BarcodeScannerScreen", "Barcode detected: $barcodeValue (Format: ${validBarcode.format})")
+                                        
+                                        // Normalize barcode format if needed (some APIs prefer certain formats)
+                                        val normalizedBarcode = when (validBarcode.format) {
+                                            Barcode.FORMAT_UPC_A, 
+                                            Barcode.FORMAT_UPC_E,
+                                            Barcode.FORMAT_EAN_8,
+                                            Barcode.FORMAT_EAN_13 -> {
+                                                // These are product barcodes, use as is
+                                                barcodeValue
+                                            }
+                                            else -> {
+                                                // Other formats, try to use as is but log a warning
+                                                Log.w("BarcodeScannerScreen", "Non-standard product barcode format: ${validBarcode.format}")
+                                                barcodeValue
+                                            }
+                                        }
+                                        
+                                        barcodeDetected = true
+                                        
+                                        // Small delay to show animation before navigating
+                                        Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                            isNavigating = true
+                                            // Navigate to product details screen with the normalized barcode
+                                            navController.navigate(
+                                                com.example.toxitracker.navigation.Screen.ProductDetails.createRoute(normalizedBarcode)
+                                            )
+                                        }, 800) // Delay for 800ms to show the animation
                                     }
                                 }
-                                
-                                barcodeDetected = true
-                                
-                                // Small delay to show animation before navigating
-                                Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                    isNavigating = true
-                                    // Navigate to product details screen with the normalized barcode
-                                    navController.navigate(
-                                        com.example.toxitracker.navigation.Screen.ProductDetails.createRoute(normalizedBarcode)
-                                    )
-                                }, 800) // Delay for 800ms to show the animation
                             }
+                        },
+                        onCameraInitialized = { cameraInstance ->
+                            camera = cameraInstance
                         }
-                    }
-                },
-                onCameraInitialized = { cameraInstance ->
-                    camera = cameraInstance
+                    )
                 }
-            )
+                
+                ScanMode.TEXT -> {
+                    // Text scanning mode for ingredients
+                    CameraPreviewForTextRecognition(
+                        context = context,
+                        onIngredientsDetected = { ingredients, productName ->
+                            if (!isProcessingIngredients && !ingredients.isBlank() && currentBarcode != null) {
+                                isProcessingIngredients = true
+                                
+                                // Try to save the ingredients
+                                coroutineScope.launch {
+                                    val userId = authManager.getCurrentUser()?.uid
+                                    val success = ingredientsManager.saveIngredientsData(
+                                        barcode = currentBarcode!!,
+                                        ingredients = ingredients,
+                                        productName = productName,
+                                        userId = userId
+                                    )
+                                    
+                                    ingredientSaveSuccess = success
+                                    isProcessingIngredients = false
+                                    
+                                    // Wait 2 seconds and navigate back to product details
+                                    Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                        navController.navigate(
+                                            com.example.toxitracker.navigation.Screen.ProductDetails.createRoute(currentBarcode!!)
+                                        )
+                                    }, 2000)
+                                }
+                            }
+                        },
+                        onCameraInitialized = { cameraInstance ->
+                            camera = cameraInstance
+                        }
+                    )
+                }
+            }
             
             // Success animation overlay when barcode detected
             Box(
@@ -173,105 +234,143 @@ fun BarcodeScannerScreen(
                 }
             }
             
-            // Barcode detection frame overlay
+            // Success or failure message for ingredient scanning
+            AnimatedVisibility(
+                visible = ingredientSaveSuccess != null,
+                enter = fadeIn(animationSpec = tween(300)),
+                exit = fadeOut(animationSpec = tween(300)),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                Snackbar(
+                    modifier = Modifier.padding(16.dp),
+                    containerColor = if (ingredientSaveSuccess == true) Color.Green else Color.Red
+                ) {
+                    Text(
+                        text = if (ingredientSaveSuccess == true) 
+                            stringResource(id = R.string.ingredients_saved)
+                        else if (currentBarcode == null)
+                            stringResource(id = R.string.please_scan_barcode_first)
+                        else
+                            stringResource(id = R.string.ingredients_save_failed),
+                        color = Color.White
+                    )
+                }
+            }
+            
+            // Loading indicator for ingredient processing
+            if (isProcessingIngredients) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.size(48.dp)
+                    )
+                }
+            }
+            
+            // Barcode/Text detection frame overlay
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp)
-                ) {
-                    val frameWidth = size.width * 0.8f
-                    val frameHeight = size.height * 0.3f
-                    val strokeWidth = 8f
-                    
-                    val dashPathEffect = PathEffect.dashPathEffect(floatArrayOf(40f, 20f), 0f)
-                    
-                    // Transparent center rectangle
-                    drawRoundRect(
-                        color = Color.Transparent,
-                        topLeft = Offset(
-                            (size.width - frameWidth) / 2,
-                            (size.height - frameHeight) / 2
-                        ),
-                        size = Size(frameWidth, frameHeight),
-                        cornerRadius = CornerRadius(24f, 24f),
-                    )
-                    
-                    // Dashed border
-                    drawRoundRect(
-                        color = Color.White,
-                        topLeft = Offset(
-                            (size.width - frameWidth) / 2,
-                            (size.height - frameHeight) / 2
-                        ),
-                        size = Size(frameWidth, frameHeight),
-                        cornerRadius = CornerRadius(24f, 24f),
-                        style = Stroke(
-                            width = strokeWidth,
-                            pathEffect = dashPathEffect
+                if (!isProcessingIngredients && ingredientSaveSuccess == null) {
+                    Canvas(modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp)
+                    ) {
+                        val frameWidth = size.width * 0.8f
+                        val frameHeight = if (scanMode == ScanMode.BARCODE) size.height * 0.3f else size.height * 0.5f
+                        val strokeWidth = 8f
+                        
+                        val dashPathEffect = PathEffect.dashPathEffect(floatArrayOf(40f, 20f), 0f)
+                        
+                        // Transparent center rectangle
+                        drawRoundRect(
+                            color = Color.Transparent,
+                            topLeft = Offset(
+                                (size.width - frameWidth) / 2,
+                                (size.height - frameHeight) / 2
+                            ),
+                            size = Size(frameWidth, frameHeight),
+                            cornerRadius = CornerRadius(24f, 24f),
                         )
-                    )
-                    
-                    // Corner accents
-                    val cornerSize = 32f
-                    
-                    // Top-left corner
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width - frameWidth) / 2, (size.height - frameHeight) / 2),
-                        end = Offset((size.width - frameWidth) / 2 + cornerSize, (size.height - frameHeight) / 2),
-                        strokeWidth = strokeWidth
-                    )
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width - frameWidth) / 2, (size.height - frameHeight) / 2),
-                        end = Offset((size.width - frameWidth) / 2, (size.height - frameHeight) / 2 + cornerSize),
-                        strokeWidth = strokeWidth
-                    )
-                    
-                    // Top-right corner
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width + frameWidth) / 2, (size.height - frameHeight) / 2),
-                        end = Offset((size.width + frameWidth) / 2 - cornerSize, (size.height - frameHeight) / 2),
-                        strokeWidth = strokeWidth
-                    )
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width + frameWidth) / 2, (size.height - frameHeight) / 2),
-                        end = Offset((size.width + frameWidth) / 2, (size.height - frameHeight) / 2 + cornerSize),
-                        strokeWidth = strokeWidth
-                    )
-                    
-                    // Bottom-left corner
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width - frameWidth) / 2, (size.height + frameHeight) / 2),
-                        end = Offset((size.width - frameWidth) / 2 + cornerSize, (size.height + frameHeight) / 2),
-                        strokeWidth = strokeWidth
-                    )
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width - frameWidth) / 2, (size.height + frameHeight) / 2),
-                        end = Offset((size.width - frameWidth) / 2, (size.height + frameHeight) / 2 - cornerSize),
-                        strokeWidth = strokeWidth
-                    )
-                    
-                    // Bottom-right corner
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width + frameWidth) / 2, (size.height + frameHeight) / 2),
-                        end = Offset((size.width + frameWidth) / 2 - cornerSize, (size.height + frameHeight) / 2),
-                        strokeWidth = strokeWidth
-                    )
-                    drawLine(
-                        color = PrimaryGreen,
-                        start = Offset((size.width + frameWidth) / 2, (size.height + frameHeight) / 2),
-                        end = Offset((size.width + frameWidth) / 2, (size.height + frameHeight) / 2 - cornerSize),
-                        strokeWidth = strokeWidth
-                    )
+                        
+                        // Dashed border
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(
+                                (size.width - frameWidth) / 2,
+                                (size.height - frameHeight) / 2
+                            ),
+                            size = Size(frameWidth, frameHeight),
+                            cornerRadius = CornerRadius(24f, 24f),
+                            style = Stroke(
+                                width = strokeWidth,
+                                pathEffect = dashPathEffect
+                            )
+                        )
+                        
+                        // Corner accents
+                        val cornerSize = 32f
+                        
+                        // Top-left corner
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width - frameWidth) / 2, (size.height - frameHeight) / 2),
+                            end = Offset((size.width - frameWidth) / 2 + cornerSize, (size.height - frameHeight) / 2),
+                            strokeWidth = strokeWidth
+                        )
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width - frameWidth) / 2, (size.height - frameHeight) / 2),
+                            end = Offset((size.width - frameWidth) / 2, (size.height - frameHeight) / 2 + cornerSize),
+                            strokeWidth = strokeWidth
+                        )
+                        
+                        // Top-right corner
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width + frameWidth) / 2, (size.height - frameHeight) / 2),
+                            end = Offset((size.width + frameWidth) / 2 - cornerSize, (size.height - frameHeight) / 2),
+                            strokeWidth = strokeWidth
+                        )
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width + frameWidth) / 2, (size.height - frameHeight) / 2),
+                            end = Offset((size.width + frameWidth) / 2, (size.height - frameHeight) / 2 + cornerSize),
+                            strokeWidth = strokeWidth
+                        )
+                        
+                        // Bottom-left corner
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width - frameWidth) / 2, (size.height + frameHeight) / 2),
+                            end = Offset((size.width - frameWidth) / 2 + cornerSize, (size.height + frameHeight) / 2),
+                            strokeWidth = strokeWidth
+                        )
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width - frameWidth) / 2, (size.height + frameHeight) / 2),
+                            end = Offset((size.width - frameWidth) / 2, (size.height + frameHeight) / 2 - cornerSize),
+                            strokeWidth = strokeWidth
+                        )
+                        
+                        // Bottom-right corner
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width + frameWidth) / 2, (size.height + frameHeight) / 2),
+                            end = Offset((size.width + frameWidth) / 2 - cornerSize, (size.height + frameHeight) / 2),
+                            strokeWidth = strokeWidth
+                        )
+                        drawLine(
+                            color = PrimaryGreen,
+                            start = Offset((size.width + frameWidth) / 2, (size.height + frameHeight) / 2),
+                            end = Offset((size.width + frameWidth) / 2, (size.height + frameHeight) / 2 - cornerSize),
+                            strokeWidth = strokeWidth
+                        )
+                    }
                 }
                 
                 // Title and guidance text at the top
@@ -282,14 +381,20 @@ fun BarcodeScannerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = stringResource(id = R.string.scanning_barcode),
+                        text = when (scanMode) {
+                            ScanMode.BARCODE -> stringResource(id = R.string.scanning_barcode)
+                            ScanMode.TEXT -> stringResource(id = R.string.scanning_ingredients)
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(id = R.string.center_barcode),
+                        text = when (scanMode) {
+                            ScanMode.BARCODE -> stringResource(id = R.string.center_barcode)
+                            ScanMode.TEXT -> stringResource(id = R.string.center_ingredients)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White
                     )
@@ -314,7 +419,10 @@ fun BarcodeScannerScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(horizontal = 8.dp)
-                                .clickable { /* Handle manual entry */ },
+                                .clickable { 
+                                    // Navigate to manual barcode entry
+                                    navController.navigate("product_details_screen/manual")
+                                },
                             colors = CardDefaults.cardColors(
                                 containerColor = Color.White.copy(alpha = 0.2f)
                             ),
@@ -346,9 +454,31 @@ fun BarcodeScannerScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(horizontal = 8.dp)
-                                .clickable { /* Handle OCR scan */ },
+                                .clickable { 
+                                    if (scanMode == ScanMode.BARCODE) {
+                                        // Use detected barcode first, or if that's null, try to get one from navigation
+                                        currentBarcode = detectedBarcodes?.firstOrNull()?.rawValue
+                                        
+                                        // Only switch to text mode if we have a barcode
+                                        if (currentBarcode != null) {
+                                            scanMode = ScanMode.TEXT
+                                        } else {
+                                            // Show a message to scan a barcode first
+                                            ingredientSaveSuccess = false
+                                            // Flash the card to indicate it's not active yet
+                                            Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                                ingredientSaveSuccess = null
+                                            }, 3000) // Longer display time for better visibility
+                                        }
+                                    } else {
+                                        scanMode = ScanMode.BARCODE
+                                    }
+                                },
                             colors = CardDefaults.cardColors(
-                                containerColor = Color.White.copy(alpha = 0.2f)
+                                containerColor = if (scanMode == ScanMode.TEXT) 
+                                    PrimaryGreen.copy(alpha = 0.8f) // More visible when active
+                                else 
+                                    Color.White.copy(alpha = 0.2f)
                             ),
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -359,14 +489,17 @@ fun BarcodeScannerScreen(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                                    painter = painterResource(id = R.drawable.text_scan),
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.size(4.dp))
                                 Text(
-                                    text = stringResource(id = R.string.scan_ingredient_list),
+                                    text = if (scanMode == ScanMode.BARCODE) 
+                                        stringResource(id = R.string.scan_ingredient_list)
+                                    else 
+                                        stringResource(id = R.string.scan_barcode),
                                     color = Color.White,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -395,8 +528,8 @@ fun BarcodeScannerScreen(
                         ) {
                             Icon(
                                 painter = painterResource(
-                                    id = if (isFlashEnabled) R.drawable.ic_launcher_foreground 
-                                    else R.drawable.ic_launcher_foreground
+                                    id = if (isFlashEnabled) R.drawable.flashlight_on 
+                                    else R.drawable.flashlight_off
                                 ),
                                 contentDescription = if (isFlashEnabled) stringResource(id = R.string.flash_off) 
                                 else stringResource(id = R.string.flash_on),
@@ -447,7 +580,7 @@ fun BarcodeScannerScreen(
 }
 
 @Composable
-fun CameraPreview(
+fun CameraPreviewForBarcode(
     context: Context,
     onBarcodeDetected: (List<Barcode>) -> Unit,
     onCameraInitialized: (Camera) -> Unit
@@ -516,4 +649,81 @@ fun CameraPreview(
         factory = { previewView },
         modifier = Modifier.fillMaxSize(),
     )
+}
+
+@Composable
+fun CameraPreviewForTextRecognition(
+    context: Context,
+    onIngredientsDetected: (String, String?) -> Unit,
+    onCameraInitialized: (Camera) -> Unit
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var previewUseCase by remember { mutableStateOf<Preview?>(null) }
+    
+    // Create a preview view
+    val previewView = remember {
+        PreviewView(context).apply {
+            this.scaleType = PreviewView.ScaleType.FILL_CENTER
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+    }
+    
+    // Set up the preview
+    LaunchedEffect(previewView) {
+        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+        cameraProviderFuture.addListener({
+            val cameraProvider = cameraProviderFuture.get()
+            
+            // Set up the preview use case
+            val preview = Preview.Builder().build().also {
+                it.setSurfaceProvider(previewView.surfaceProvider)
+            }
+            previewUseCase = preview
+            
+            // Set up the image analyzer for text recognition
+            val imageAnalyzer = ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+                .also {
+                    it.setAnalyzer(
+                        Executors.newSingleThreadExecutor(),
+                        TextRecognizerAnalyzer(
+                            onIngredientsDetected = onIngredientsDetected,
+                            onFailure = { Log.e("BarcodeScannerScreen", "Text recognition failed", it) }
+                        )
+                    )
+                }
+            
+            try {
+                // Unbind all use cases before rebinding
+                cameraProvider.unbindAll()
+                
+                // Bind use cases to camera
+                val camera = cameraProvider.bindToLifecycle(
+                    lifecycleOwner,
+                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview,
+                    imageAnalyzer
+                )
+                
+                onCameraInitialized(camera)
+            } catch (e: Exception) {
+                Log.e("BarcodeScannerScreen", "Use case binding failed", e)
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+    
+    // Display the camera preview
+    AndroidView(
+        factory = { previewView },
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
+// Enum for scan modes
+enum class ScanMode {
+    BARCODE, TEXT
 } 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +54,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import androidx.compose.foundation.verticalScroll
 
 @Composable
 fun ProfileScreen(navController: NavHostController) {
@@ -70,9 +72,14 @@ fun ProfileScreen(navController: NavHostController) {
     // Add these state variables for health profile data
     var age by remember { mutableStateOf<Int?>(null) }
     var gender by remember { mutableStateOf("") }
+    var ageGroup by remember { mutableStateOf("") }
+    var foodAllergies by remember { mutableStateOf<List<String>>(emptyList()) }
     var healthConditions by remember { mutableStateOf<List<String>>(emptyList()) }
-    var allergies by remember { mutableStateOf<List<String>>(emptyList()) }
+    var deficiencies by remember { mutableStateOf<List<String>>(emptyList()) }
     var dietaryPreferences by remember { mutableStateOf<List<String>>(emptyList()) }
+    var fitnessGoals by remember { mutableStateOf<List<String>>(emptyList()) }
+    var activityLevel by remember { mutableStateOf("") }
+    var specialConditions by remember { mutableStateOf<List<String>>(emptyList()) }
     var hasHealthProfile by remember { mutableStateOf(false) }
     
     LaunchedEffect(Unit) {
@@ -108,9 +115,14 @@ fun ProfileScreen(navController: NavHostController) {
                             hasHealthProfile = true
                             age = healthProfileDoc.getLong("age")?.toInt()
                             gender = healthProfileDoc.getString("gender") ?: ""
+                            ageGroup = healthProfileDoc.getString("ageGroup") ?: ""
+                            foodAllergies = healthProfileDoc.get("foodAllergies") as? List<String> ?: emptyList()
                             healthConditions = healthProfileDoc.get("healthConditions") as? List<String> ?: emptyList()
-                            allergies = healthProfileDoc.get("allergies") as? List<String> ?: emptyList()
+                            deficiencies = healthProfileDoc.get("deficiencies") as? List<String> ?: emptyList()
                             dietaryPreferences = healthProfileDoc.get("dietaryPreferences") as? List<String> ?: emptyList()
+                            fitnessGoals = healthProfileDoc.get("fitnessGoals") as? List<String> ?: emptyList()
+                            activityLevel = healthProfileDoc.getString("activityLevel") ?: ""
+                            specialConditions = healthProfileDoc.get("specialConditions") as? List<String> ?: emptyList()
                         }
                     } catch (e: Exception) {
                         // Failed to get health profile, but we can still show the user profile
@@ -167,7 +179,9 @@ fun ProfileScreen(navController: NavHostController) {
         } else {
             // User profile content
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Profile header
@@ -277,83 +291,86 @@ fun ProfileScreen(navController: NavHostController) {
                         Column(
                             modifier = Modifier.padding(16.dp)
                         ) {
-                            Text(
-                                text = "Health Profile",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Health Profile",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                
+                                // Edit health profile button
+                                IconButton(
+                                    onClick = {
+                                        navController.navigate(Screen.HealthProfile.route)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Edit Health Profile",
+                                        tint = PrimaryGreen
+                                    )
+                                }
+                            }
                             
                             Divider(modifier = Modifier.padding(vertical = 8.dp))
                             
-                            // Age and Gender info
-                            if (age != null) {
-                                ProfileItem(label = "Age", value = age.toString())
-                            }
-                            
-                            if (gender.isNotEmpty()) {
-                                ProfileItem(label = "Gender", value = gender)
-                            }
-                            
-                            // Health conditions
-                            if (healthConditions.isNotEmpty()) {
-                                Text(
-                                    text = "Health Conditions",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                                )
+                            // Basic information section
+                            Column {
+                                // Age and Gender info
+                                if (age != null) {
+                                    ProfileItem(label = "Age", value = age.toString())
+                                }
                                 
-                                Text(
-                                    text = healthConditions.joinToString(", "),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            
-                            // Allergies
-                            if (allergies.isNotEmpty()) {
-                                Text(
-                                    text = "Allergies",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                                )
+                                if (ageGroup.isNotEmpty()) {
+                                    ProfileItem(label = "Age Group", value = ageGroup)
+                                }
                                 
-                                Text(
-                                    text = allergies.joinToString(", "),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            
-                            // Dietary preferences
-                            if (dietaryPreferences.isNotEmpty()) {
-                                Text(
-                                    text = "Dietary Preferences",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                                )
+                                if (gender.isNotEmpty()) {
+                                    ProfileItem(label = "Gender", value = gender)
+                                }
                                 
-                                Text(
-                                    text = dietaryPreferences.joinToString(", "),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                                if (activityLevel.isNotEmpty()) {
+                                    ProfileItem(label = "Activity Level", value = activityLevel.replace("(", "\n("))
+                                }
                             }
                             
                             Spacer(modifier = Modifier.height(8.dp))
                             
-                            // Edit health profile button
-                            Button(
-                                onClick = {
-                                    navController.navigate(Screen.HealthProfile.route)
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.End)
-                                    .padding(top = 8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = PrimaryGreen
-                                )
-                            ) {
-                                Text("Edit Profile")
+                            // Scrollable content for list sections
+                            Column {
+                                // Health conditions
+                                if (healthConditions.isNotEmpty() && !healthConditions.all { it == "None" }) {
+                                    ProfileListSection(title = "Health Conditions", items = healthConditions)
+                                }
+                                
+                                // Food Allergies
+                                if (foodAllergies.isNotEmpty() && !foodAllergies.all { it == "None" }) {
+                                    ProfileListSection(title = "Food Allergies", items = foodAllergies)
+                                }
+                                
+                                // Deficiencies
+                                if (deficiencies.isNotEmpty() && !deficiencies.all { it == "None" }) {
+                                    ProfileListSection(title = "Deficiencies", items = deficiencies)
+                                }
+                                
+                                // Dietary preferences - only show this as it contains all options
+                                if (dietaryPreferences.isNotEmpty() && !dietaryPreferences.all { it == "No Restrictions" }) {
+                                    ProfileListSection(title = "Dietary Preferences", items = dietaryPreferences)
+                                }
+                                
+                                // Fitness Goals
+                                if (fitnessGoals.isNotEmpty()) {
+                                    ProfileListSection(title = "Fitness Goals", items = fitnessGoals)
+                                }
+                                
+                                // Special Conditions - only if not "None"
+                                if (specialConditions.isNotEmpty() && !specialConditions.all { it == "None" }) {
+                                    ProfileListSection(title = "Special Conditions", items = specialConditions)
+                                }
                             }
                         }
                     }
@@ -440,5 +457,38 @@ fun ProfileItem(label: String, value: String) {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
         )
+    }
+}
+
+// Add this helper composable for list sections
+@Composable
+fun ProfileListSection(title: String, items: List<String>) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        
+        val displayItems = items.filter { it != "None" && it != "No Restrictions" }
+        if (displayItems.isNotEmpty()) {
+            Text(
+                text = displayItems.joinToString(", "),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        } else {
+            Text(
+                text = "None",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Gray,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
     }
 } 

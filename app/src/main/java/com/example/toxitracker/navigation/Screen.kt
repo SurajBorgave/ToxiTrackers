@@ -5,6 +5,9 @@ sealed class Screen(val route: String) {
     object Welcome : Screen("welcome_screen")
     object Login : Screen("login_screen")
     object SignUp : Screen("signup_screen")
+    object EmailVerification : Screen("email_verification_screen/{email}/{tempDocId}") {
+        fun createRoute(email: String, tempDocId: String) = "email_verification_screen/$email/$tempDocId"
+    }
     object HealthProfile : Screen("health_profile_screen")
     object Home : Screen("home_screen")
     object BarcodeScanner : Screen("barcode_scanner_screen")

@@ -85,6 +85,13 @@
     <string name="flash_off">Flash Off</string>
     <string name="flash_on">Flash On</string>
     <string name="close">Close</string>
+    <string name="scanning_ingredients">Scanning Ingredients</string>
+    <string name="center_ingredients">Center the ingredients list in frame</string>
+    <string name="scan_barcode">Scan Barcode</string>
+    <string name="ingredients_saved">Ingredients saved successfully!</string>
+    <string name="ingredients_save_failed">Failed to save ingredients. Please try again.</string>
+    <string name="scan_barcode_first">Please scan a barcode first</string>
+    <string name="please_scan_barcode_first">Please scan a product barcode before scanning ingredient list</string>
 
     <!-- Product Details Screen -->
     <string name="product_details">Product Details</string>
@@ -129,6 +136,8 @@
     <string name="barcode_not_found">Barcode not found in database</string>
     <string name="retry">Retry</string>
     <string name="scan_different_product">Scan Different Product</string>
+    <string name="manual_barcode_entry">Enter Product Barcode</string>
+    <string name="enter_barcode">Enter barcode number</string>
 
     <!-- Gemini Chat Screen -->
     <string name="gemini_welcome_message">Hello! I\'m your health and nutrition assistant. How can I help you today?</string>

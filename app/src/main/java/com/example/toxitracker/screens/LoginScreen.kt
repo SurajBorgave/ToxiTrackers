@@ -1,5 +1,6 @@
 package com.example.toxitracker.screens
 
+import android.app.Activity
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,6 +76,20 @@ fun LoginScreen(navController: NavHostController) {
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        // First check if the result is OK
+        if (result.resultCode != Activity.RESULT_OK) {
+            Log.e("LoginScreen", "Google sign-in failed with result code: ${result.resultCode}")
+            Toast.makeText(context, "Google sign-in was canceled", Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        
+        // Check if there's data in the result
+        if (result.data == null) {
+            Log.e("LoginScreen", "Google sign-in returned null data")
+            Toast.makeText(context, "Google sign-in failed", Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        
         val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
         coroutineScope.launch {
             isLoading = true
@@ -352,7 +367,17 @@ fun LoginScreen(navController: NavHostController) {
         OutlinedButton(
             onClick = { 
                 val signInIntent = authManager.getGoogleSignInIntent()
-                googleSignInLauncher.launch(signInIntent)
+                
+                // Check if there was an error obtaining the sign-in intent
+                val error = signInIntent.getStringExtra("error")
+                if (error != null) {
+                    // Show error message and don't launch the intent
+                    Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+                    Log.e("LoginScreen", "Google Sign-In error: $error")
+                } else {
+                    // Launch the sign-in intent
+                    googleSignInLauncher.launch(signInIntent)
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()

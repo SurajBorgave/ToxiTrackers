@@ -44,6 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+<<<<<<< HEAD
+=======
+import androidx.compose.ui.res.painterResource
+>>>>>>> 06c4488 (Processing of food)
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,10 +56,15 @@ import androidx.navigation.NavHostController
 import com.example.toxitracker.R
 import com.example.toxitracker.navigation.Screen
 import com.example.toxitracker.ui.theme.PrimaryGreen
+<<<<<<< HEAD
 import com.example.toxitracker.utils.FirebaseAuthManager
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+=======
+import com.example.toxitracker.utils.UserProfileManager
+import kotlinx.coroutines.launch
+>>>>>>> 06c4488 (Processing of food)
 
 @Composable
 fun HealthProfileScreen(navController: NavHostController) {
@@ -271,6 +280,11 @@ fun HealthProfileScreen(navController: NavHostController) {
     }
     
     val isAgeValid = age.isNotEmpty() && ageError.isEmpty()
+    
+    // Add coroutine scope and user profile manager
+    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val userProfileManager = remember { UserProfileManager(context) }
     
     Column(
         modifier = Modifier
@@ -568,6 +582,7 @@ fun HealthProfileScreen(navController: NavHostController) {
         
         Spacer(modifier = Modifier.height(24.dp))
         
+<<<<<<< HEAD
         // Navigation buttons
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -745,6 +760,57 @@ fun HealthProfileScreen(navController: NavHostController) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+=======
+        // Continue button
+        ElevatedButton(
+            onClick = { 
+                // Save profile data using UserProfileManager
+                coroutineScope.launch {
+                    userProfileManager.saveAge(age)
+                    userProfileManager.saveGender(selectedGender)
+                    userProfileManager.saveHealthConditions(selectedHealthConditions.value)
+                    userProfileManager.saveAllergies(selectedAllergies.value)
+                    userProfileManager.saveDietaryPreferences(selectedDietaryPreferences.value)
+                    
+                    // Navigate to home screen
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.HealthProfile.route) { inclusive = true }
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            colors = ButtonDefaults.elevatedButtonColors(
+                containerColor = PrimaryGreen
+            ),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text(
+                text = stringResource(id = R.string.continue_button),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = Color.White
+            )
+        }
+        
+        // Skip button
+        TextButton(
+            onClick = {
+                navController.navigate(Screen.Home.route) {
+                    popUpTo(Screen.HealthProfile.route) { inclusive = true }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        ) {
+            Text(
+                text = stringResource(id = R.string.skip_for_now),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+>>>>>>> 06c4488 (Processing of food)
         }
     }
 }
@@ -754,6 +820,7 @@ fun StepCard(
     title: String,
     content: @Composable () -> Unit
 ) {
+<<<<<<< HEAD
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -801,6 +868,40 @@ fun StepCard(
             
             // Card content
             content()
+=======
+    SelectionButton(
+        text = text,
+        isSelected = isSelected,
+        onClick = onClick,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun SelectionGrid(
+    items: List<String>,
+    selectedItems: Set<String>,
+    onItemClick: (String) -> Unit
+) {
+    // Wrap items in a way that fits different screen sizes
+    val rows = (items.size + 1) / 2 // Calculate number of rows needed
+    
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(rows),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height((rows * 56).dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(items) { item ->
+            SelectionButton(
+                text = item,
+                isSelected = selectedItems.contains(item),
+                onClick = { onItemClick(item) },
+                modifier = Modifier.width(120.dp)
+            )
+>>>>>>> 06c4488 (Processing of food)
         }
     }
 }

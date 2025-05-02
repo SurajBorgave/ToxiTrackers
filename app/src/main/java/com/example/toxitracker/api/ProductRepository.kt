@@ -799,4 +799,128 @@ class ProductRepository {
             else -> ""
         }
     }
+    
+    /**
+     * Extracts comprehensive data from a product for Gemini analysis
+     * Includes ingredients, nutrition facts, allergens, additives, and other relevant information
+     */
+    fun extractProductDataForGeminiAnalysis(productResponse: ProductResponse): Map<String, Any> {
+        val dataMap = mutableMapOf<String, Any>()
+        
+        // Basic product information
+        dataMap["product_name"] = productResponse.productName ?: productResponse.productNameEn ?: "Unknown Product"
+        dataMap["brands"] = productResponse.brands ?: "Unknown Brand"
+        dataMap["code"] = productResponse.id ?: "Unknown Barcode"
+        dataMap["quantity"] = "Unknown Quantity" // Not in the model
+        dataMap["packaging"] = "Unknown Packaging" // Not in the model
+        dataMap["categories"] = "Unknown Categories" // Not in the model
+        
+        // Ingredients information
+        dataMap["ingredients_text"] = productResponse.ingredientsText ?: "Unknown Ingredients"
+        
+        // Extract detailed ingredients if available
+        val detailedIngredients = productResponse.ingredients?.mapNotNull { ingredient ->
+            ingredient.text?.let { text ->
+                mapOf(
+                    "name" to text,
+                    "vegetarian" to (ingredient.vegetarian ?: "unknown"),
+                    "vegan" to (ingredient.vegan ?: "unknown"),
+                    "from_palm_oil" to false // Not in the model
+                )
+            }
+        }
+        if (!detailedIngredients.isNullOrEmpty()) {
+            dataMap["detailed_ingredients"] = detailedIngredients
+        }
+        
+        // Nutritional information
+        productResponse.nutriments?.let { nutriments ->
+            val nutritionMap = mutableMapOf<String, Any>()
+            
+            // Energy values
+            nutriments.energy_kcal_100g?.let { nutritionMap["energy_kcal_100g"] = it }
+            nutriments.energy_100g?.let { nutritionMap["energy_100g"] = it }
+            
+            // Macronutrients
+            nutriments.carbohydrates_100g?.let { nutritionMap["carbohydrates_100g"] = it }
+            nutriments.sugars_100g?.let { nutritionMap["sugars_100g"] = it }
+            nutriments.fat_100g?.let { nutritionMap["fat_100g"] = it }
+            nutriments.saturatedFat100g?.let { nutritionMap["saturated_fat_100g"] = it }
+            nutriments.transFat100g?.let { nutritionMap["trans_fat_100g"] = it }
+            nutriments.proteins_100g?.let { nutritionMap["proteins_100g"] = it }
+            nutriments.fiber_100g?.let { nutritionMap["fiber_100g"] = it }
+            
+            // Salt and sodium
+            nutriments.salt_100g?.let { nutritionMap["salt_100g"] = it }
+            nutriments.sodium_100g?.let { nutritionMap["sodium_100g"] = it }
+            
+            // Other nutrients
+            nutriments.caffeine_100g?.let { nutritionMap["caffeine_100g"] = it }
+            nutriments.cholesterol_100g?.let { nutritionMap["cholesterol_100g"] = it }
+            nutriments.alcohol?.let { nutritionMap["alcohol"] = it }
+            
+            dataMap["nutriments"] = nutritionMap
+        }
+        
+        // Nutrition and health scores
+        productResponse.nutriscoreGrade?.let { dataMap["nutriscore_grade"] = it }
+        productResponse.novaGroup?.let { dataMap["nova_group"] = it }
+        dataMap["ecoscore"] = "Unknown" // Not in the model
+        
+        // Allergens and additives - these aren't in the model as fields
+        dataMap["allergens"] = "Unknown"
+        
+        // Use the tags which are in the model
+        productResponse.additivesTags?.let { dataMap["additives_tags"] = it }
+        
+        // Labels - not in the model
+        dataMap["labels"] = "Unknown"
+        productResponse.ingredientsAnalysisTags?.let { dataMap["analysis_tags"] = it }
+        
+        // Format and store allergens, additives, and labels for friendly display
+        val formattedAllergens = "None listed" // No allergens tag in the model
+        
+        @Suppress("UNCHECKED_CAST")
+        val formattedAdditives = productResponse.additivesTags?.let { tags ->
+            tags.joinToString(", ") { tag ->
+                val code = tag.substringAfter(":")
+                if (code.startsWith("e", ignoreCase = true)) {
+                    "E${code.substring(1).uppercase()}" 
+                } else {
+                    code.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+                }
+            }
+        } ?: "None listed"
+        
+        val formattedLabels = productResponse.ingredientsAnalysisTags?.joinToString(", ") { tag ->
+            tag.substringAfter(":").replace("-", " ")
+                .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        } ?: "None listed"
+        
+        // Store the formatted values
+        dataMap["formatted_allergens"] = formattedAllergens
+        dataMap["formatted_additives"] = formattedAdditives  
+        dataMap["formatted_labels"] = formattedLabels
+        
+        return dataMap
+    }
+
+    /**
+     * Retrieves the raw product response from the API without mapping to Product
+     */
+    suspend fun getRawProductResponse(barcode: String): ProductResponse? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val response = openFoodFactsService.getProductByBarcode(barcode)
+                
+                if (response.isSuccessful && response.body()?.product != null) {
+                    response.body()!!.product
+                } else {
+                    null
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
 } 

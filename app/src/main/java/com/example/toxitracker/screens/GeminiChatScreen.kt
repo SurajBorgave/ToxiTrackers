@@ -96,7 +96,6 @@ fun GeminiChatScreen(navController: NavHostController) {
             }
         }
     }
-
     fun sendMessage() {
         if (userInput.isBlank()) return
 
@@ -121,9 +120,6 @@ fun GeminiChatScreen(navController: NavHostController) {
         scope.launch {
             try {
                 // Configure the generative model with the correct model name
-                val generativeModel = GenerativeModel(
-                    modelName = "gemini-2.0-flash", // Fixed model name
-                    apiKey = apiKey,
 
                     generationConfig = generationConfig {
                     temperature = 0.7f
@@ -132,7 +128,18 @@ fun GeminiChatScreen(navController: NavHostController) {
                     topP = 0.95f
                     maxOutputTokens = 1000
                 }
+
+                val generativeModel = GenerativeModel(
+                    modelName = "gemini-2.0-flash",
+                    apiKey = apiKey,
+                    generationConfig = generationConfig {
+                        temperature = 0.7f
+                        topK = 40
+                        topP = 0.95f
+                        maxOutputTokens = 1000
+                    }
                 )
+
 
                 // Construct the prompt with context about nutrition and toxicity
                 val prompt = """

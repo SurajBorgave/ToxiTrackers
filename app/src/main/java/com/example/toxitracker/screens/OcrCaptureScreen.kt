@@ -401,11 +401,4 @@ private fun categorizeText(text: String): Pair<String, String> {
     }
     
     return Pair(ingredients, nutrition)
-}
-
-// Data class to hold OCR results
-data class OcrResult(
-    val ingredients: String,
-    val nutritionalInfo: String,
-    val productBarcode: String?
-) 
+} 

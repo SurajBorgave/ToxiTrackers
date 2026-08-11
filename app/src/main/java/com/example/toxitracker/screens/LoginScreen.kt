@@ -57,6 +57,7 @@ import androidx.navigation.NavHostController
 import com.example.toxitracker.R
 import com.example.toxitracker.navigation.Screen
 import com.example.toxitracker.utils.FirebaseAuthManager
+import com.example.toxitracker.utils.GoogleServicesHelper
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.common.api.ApiException
 import kotlinx.coroutines.launch
@@ -76,11 +77,20 @@ fun LoginScreen(navController: NavHostController) {
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        // Release loading state immediately
+        isLoading = false
+        
         // First check if the result is OK
         if (result.resultCode != Activity.RESULT_OK) {
-            Log.e("LoginScreen", "Google sign-in failed with result code: ${result.resultCode}")
-            Toast.makeText(context, "Google sign-in was canceled", Toast.LENGTH_SHORT).show()
-            return@rememberLauncherForActivityResult
+            // Just log cancellations (code 0) but don't show error toast
+            if (result.resultCode == Activity.RESULT_CANCELED) {
+                Log.d("LoginScreen", "Google sign-in was cancelled by user")
+                return@rememberLauncherForActivityResult
+            } else {
+                Log.e("LoginScreen", "Google sign-in failed with result code: ${result.resultCode}")
+                Toast.makeText(context, "Google sign-in failed", Toast.LENGTH_SHORT).show()
+                return@rememberLauncherForActivityResult
+            }
         }
         
         // Check if there's data in the result
@@ -90,26 +100,36 @@ fun LoginScreen(navController: NavHostController) {
             return@rememberLauncherForActivityResult
         }
         
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        // Process the sign-in data
         coroutineScope.launch {
             isLoading = true
             try {
                 Log.d("LoginScreen", "Handling Google sign-in result")
+                val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
                 val account = try {
                     task.getResult(ApiException::class.java)
                 } catch (e: ApiException) {
                     Log.e("LoginScreen", "Google sign-in failed with code: ${e.statusCode}", e)
-                    Toast.makeText(
-                        context,
-                        "Google sign-in failed: ${e.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    
+                    // Check if this is a security exception due to SHA mismatch
+                    if (GoogleServicesHelper.isSecurityExceptionDueToSHA(e)) {
+                        val advice = GoogleServicesHelper.getSecurityExceptionAdvice()
+                        Log.e("LoginScreen", advice)
+                        Toast.makeText(context, advice, Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "Google sign-in failed: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    
                     isLoading = false
                     return@launch
                 }
                 
                 Log.d("LoginScreen", "Google sign-in successful, authenticating with Firebase")
-                val authResult = authManager.handleGoogleSignInResult(task)
+                val authResult = authManager.handleGoogleSignInResult(task, false)
                 
                 if (authResult.isSuccess) {
                     Log.d("LoginScreen", "Firebase authentication successful, navigating to home screen")
@@ -117,17 +137,30 @@ fun LoginScreen(navController: NavHostController) {
                     val username = user.displayName ?: authManager.getUsernameForUser(user.uid)
                     Toast.makeText(context, "Welcome back, $username!", Toast.LENGTH_SHORT).show()
                     navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
                     }
                 } else {
                     val exception = authResult.exceptionOrNull()
                     Log.e("LoginScreen", "Firebase authentication failed", exception)
                     errorMessage = "Authentication failed: ${exception?.message ?: "Unknown error"}"
-                    Toast.makeText(
-                        context,
-                        errorMessage,
-                        Toast.LENGTH_LONG
-                    ).show()
+                    
+                    // Check if this is a deleted account error and provide a clearer message
+                    if (exception?.message?.contains("was previously deleted") == true || 
+                        exception?.message?.contains("Please sign up first") == true) {
+                        // Offer navigation to signup
+                        Toast.makeText(
+                            context,
+                            "Account not found or was deleted. Please sign up to create a new account.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            errorMessage,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             } catch (e: Exception) {
                 Log.e("LoginScreen", "Error during Google sign-in", e)
@@ -150,7 +183,13 @@ fun LoginScreen(navController: NavHostController) {
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.Start
     ) {
-        // Back button
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .padding(vertical = 16.dp)
+        ) {// Back button
         IconButton(
             onClick = { navController.popBackStack() },
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
@@ -167,8 +206,8 @@ fun LoginScreen(navController: NavHostController) {
             text = stringResource(id = R.string.welcome_back),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 32.dp)
-        )
+            modifier = Modifier.padding(bottom = 16.dp)
+        )}
         
         // Email field
         OutlinedTextField(
@@ -295,13 +334,29 @@ fun LoginScreen(navController: NavHostController) {
                             // Navigate to HomeScreen after successful login
                             Toast.makeText(context, "Welcome back, $username!", Toast.LENGTH_SHORT).show()
                             navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.Login.route) { inclusive = true }
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
                             }
                         } else {
                             val exception = result.exceptionOrNull()
                             Log.e("LoginScreen", "Login failed", exception)
                             errorMessage = "Login failed: ${exception?.message ?: "Invalid credentials"}"
-                            Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+                            
+                            // Check if this is a deleted account or non-existent account error
+                            if (exception?.message?.contains("was previously deleted") == true || 
+                                exception?.message?.contains("Account not found") == true) {
+                                // Suggest signup instead
+                                errorMessage = "Account not found or was deleted. Please sign up to create a new account."
+                                
+                                // Show a more helpful toast
+                                Toast.makeText(
+                                    context,
+                                    "This account doesn't exist or was deleted. Would you like to sign up instead?",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+                            }
                         }
                     } catch (e: Exception) {
                         Log.e("LoginScreen", "Exception during login", e)
@@ -365,29 +420,45 @@ fun LoginScreen(navController: NavHostController) {
         
         // Social login options
         OutlinedButton(
-            onClick = { 
-                val signInIntent = authManager.getGoogleSignInIntent()
+            onClick = {
+                errorMessage = null
+                Log.d("LoginScreen", "Starting Google sign-in flow")
                 
-                // Check if there was an error obtaining the sign-in intent
-                val error = signInIntent.getStringExtra("error")
-                if (error != null) {
-                    // Show error message and don't launch the intent
-                    Toast.makeText(context, error, Toast.LENGTH_LONG).show()
-                    Log.e("LoginScreen", "Google Sign-In error: $error")
-                } else {
-                    // Launch the sign-in intent
-                    googleSignInLauncher.launch(signInIntent)
+                coroutineScope.launch {
+                    try {
+                        isLoading = true
+                        val signInIntent = authManager.getGoogleSignInIntent()
+                        
+                        // Check if there's an error in the intent
+                        if (signInIntent.hasExtra("error")) {
+                            val error = signInIntent.getStringExtra("error") ?: "Unknown error"
+                            Log.e("LoginScreen", "Error in Google sign-in intent: $error")
+                            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+                            isLoading = false
+                            return@launch
+                        }
+                        
+                        // Launch the Google sign-in
+                        googleSignInLauncher.launch(signInIntent)
+                    } catch (e: Exception) {
+                        Log.e("LoginScreen", "Error launching Google sign-in", e)
+                        Toast.makeText(
+                            context,
+                            "Error starting Google sign-in: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        isLoading = false
+                    }
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(bottom = 16.dp),
+                .padding(vertical = 8.dp),
+            enabled = !isLoading,
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            enabled = !isLoading
+                contentColor = MaterialTheme.colorScheme.primary
+            )
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -402,36 +473,6 @@ fun LoginScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
                     text = stringResource(id = R.string.continue_with_google),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-        
-        OutlinedButton(
-            onClick = { /* Apple login not implemented */ },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(bottom = 24.dp),
-            shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            enabled = !isLoading
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_apple),
-                    contentDescription = "Apple Logo",
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = stringResource(id = R.string.continue_with_apple),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

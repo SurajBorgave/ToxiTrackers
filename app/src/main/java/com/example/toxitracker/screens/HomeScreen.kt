@@ -1,5 +1,6 @@
 package com.example.toxitracker.screens
 
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,23 +48,91 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 import coil.compose.rememberAsyncImagePainter
 import com.example.toxitracker.R
+import com.example.toxitracker.components.RecentScansRow
+import com.example.toxitracker.models.ScanHistory
+import com.example.toxitracker.navigation.Screen
+import com.example.toxitracker.navigation.Screen.Companion.createRoute
 import com.example.toxitracker.ui.theme.PrimaryGreen
+import com.example.toxitracker.utils.FirebaseAuthManager
+import com.example.toxitracker.viewmodel.RecentScansViewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.transform.CircleCropTransformation
+import com.example.toxitracker.ui.theme.LightPurple
+import com.example.toxitracker.utils.rememberTranslatedText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavHostController) {
     val scrollState = rememberScrollState()
     var selectedTab by remember { mutableStateOf(0) }
-    var searchQuery by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val authManager = remember { FirebaseAuthManager(context) }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+    
+    // Get current user for scan history
+    val currentUser = authManager.getCurrentUser()
+    
+    // Track user's profile photo URL
+    var profilePhotoUrl by remember { mutableStateOf<String?>(null) }
+    
+    // Recent scans ViewModel
+    val recentScansViewModel: RecentScansViewModel = viewModel()
+    
+    // Track if user has a health profile
+    var hasHealthProfile by remember { mutableStateOf(false) }
+    
+    // Load recent scans for current user and check if health profile exists
+    LaunchedEffect(currentUser?.uid) {
+        currentUser?.uid?.let { userId ->
+            // Only load scans if user is logged in
+            if (userId.isNotEmpty()) {
+                // Load recent scans
+                recentScansViewModel.loadRecentScans(userId)
+                
+                // Check if health profile exists
+                try {
+                    val profileDoc = firestore.collection("users")
+                        .document(userId)
+                        .collection("healthProfile")
+                        .document("profile")
+                        .get()
+                        .await()
+                    
+                    hasHealthProfile = profileDoc.exists()
+                    
+                    // Get user profile photo URL
+                    try {
+                        val userDoc = firestore.collection("users")
+                            .document(userId)
+                            .get()
+                            .await()
+                        
+                        profilePhotoUrl = userDoc.getString("photoUrl") ?: currentUser.photoUrl?.toString()
+                    } catch (e: Exception) {
+                        Log.e("HomeScreen", "Error getting profile photo: ${e.message}")
+                        profilePhotoUrl = currentUser.photoUrl?.toString()
+                    }
+                } catch (e: Exception) {
+                    Log.e("HomeScreen", "Error checking health profile: ${e.message}")
+                }
+            }
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -101,7 +172,10 @@ fun HomeScreen(navController: NavHostController) {
                         },
                         label = { Text(text = stringResource(id = R.string.compare)) },
                         selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
+                        onClick = { 
+                            selectedTab = 1
+                            navController.navigate(Screen.ProductCompare.route)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
                             selectedTextColor = PrimaryGreen,
@@ -121,7 +195,7 @@ fun HomeScreen(navController: NavHostController) {
                         selected = selectedTab == 2,
                         onClick = { 
                             selectedTab = 2
-                            navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route)
+                            navController.navigate(Screen.BarcodeScanner.route)
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PrimaryGreen,
@@ -207,15 +281,32 @@ fun HomeScreen(navController: NavHostController) {
                 }
 
                 // Profile Image
-                Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "Profile",
+                Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(Color.LightGray)
                         .clickable { navController.navigate(com.example.toxitracker.navigation.Screen.Profile.route) }
-                )
+                ) {
+                    if (!profilePhotoUrl.isNullOrEmpty()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(profilePhotoUrl)
+                                .transformations(CircleCropTransformation())
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                            contentDescription = "Profile",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
             }
 
             // Main content
@@ -235,9 +326,10 @@ fun HomeScreen(navController: NavHostController) {
                         modifier = Modifier
                             .size(120.dp)
                             .clickable { 
-                                navController.navigate(com.example.toxitracker.navigation.Screen.BarcodeScanner.route)
+                                // Navigate to the barcode scanner with the default product_details destination
+                                navController.navigate(Screen.BarcodeScanner.route)
                             },
-                        color = Color(0xFFADD8E6),
+                        color = Color(0xFF7AD9F8),
                         shape = CircleShape
                     ) {
                         Box(
@@ -263,172 +355,143 @@ fun HomeScreen(navController: NavHostController) {
                     textAlign = TextAlign.Center
                 )
 
-                // Recent Scans Section
-                Text(
-                    text = stringResource(id = R.string.recent_scans),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 16.dp)
+                // Recent Scans Section - Use our new component
+                RecentScansRow(
+                    scans = recentScansViewModel.recentScans.value,
+                    formatTimeElapsed = recentScansViewModel::formatTimeElapsed,
+                    onViewAllClick = { navController.navigate(Screen.ScanHistory.route) },
+                    onScanClick = { scan ->
+                        if (scan.analysisJson.isNullOrEmpty()) {
+                            // Navigate to product details if no analysis
+                            navController.navigate(Screen.ProductDetails.createRoute(scan.barcode))
+                        } else {
+                            // Navigate to product analysis if analysis exists
+                            navController.navigate(
+                                Screen.ProductAnalysis.createRoute(
+                                    barcode = scan.barcode,
+                                    fromHistory = true,
+                                    scanId = scan.id
+                                )
+                            )
+                        }
+                    },
+                    isLoading = recentScansViewModel.isLoading.value,
+                    error = recentScansViewModel.error.value
                 )
 
-                // Recent Scans Cards (horizontal scrollable)
-                Row(
+                // Feature Cards Grid - use a more modern layout with consistent spacing
+                Text(
+                    text = stringResource(id = R.string.features),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(start = 16.dp, top = 24.dp, bottom = 16.dp)
+                )
+                
+                // Grid of feature cards with consistent spacing
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // First Recent Scan
-                    Card(
-                        modifier = Modifier
-                            .width(180.dp)
-                            .clickable { /* Handle click */ },
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    // First row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Column {
-                            // Product Image
-                            Image(
-                                painter = painterResource(id = R.drawable.sample_burger),
-                                contentDescription = "Product",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(120.dp),
-                                contentScale = ContentScale.Crop
-                            )
-
-                            // Product Details
-                            Column(
-                                modifier = Modifier.padding(12.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.product_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(id = R.string.scanned_time_ago, "2h"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Gray
-                                    )
-
-                                    // Health Score
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .background(PrimaryGreen, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "85",
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp
-                                        )
-                                    }
+                        // Health Profile Card
+                        FeatureCard(
+                            icon = R.drawable.ic_health_profile,
+                            title = stringResource(id = R.string.health_profile),
+                            onClick = {
+                                if (hasHealthProfile) {
+                                    navController.navigate(Screen.HealthProfileView.route)
+                                } else {
+                                    navController.navigate(Screen.HealthProfile.route)
                                 }
-                            }
-                        }
+                            },
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
+                        // Add Product Card
+                        FeatureCard(
+                            icon = R.drawable.ic_add_product,
+                            title = stringResource(id = R.string.add_product_shortcut),
+                            onClick = { 
+                                navController.navigate(Screen.AddProduct.createRoute("manual"))
+                            },
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
                     }
-
-                    // Second Recent Scan
-                    Card(
-                        modifier = Modifier
-                            .width(180.dp)
-                            .clickable { /* Handle click */ },
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    
+                    // Second row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Column {
-                            // Product Image
-                            Image(
-                                painter = painterResource(id = R.drawable.sample_granola),
-                                contentDescription = "Product",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(120.dp),
-                                contentScale = ContentScale.Crop
-                            )
-
-                            // Product Details
-                            Column(
-                                modifier = Modifier.padding(12.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.product_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(id = R.string.scanned_time_ago, "2h"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Gray
-                                    )
-                                }
-                            }
-                        }
+                        // Scan History Card
+                        FeatureCard(
+                            icon = R.drawable.ic_history,
+                            title = stringResource(id = R.string.scan_history),
+                            onClick = { navController.navigate(Screen.ScanHistory.route) },
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
+                        
+                        // Saved Products Card
+                        FeatureCard(
+                            icon = R.drawable.bookmark,
+                            title = stringResource(id = R.string.saved_products),
+                            onClick = { navController.navigate(Screen.SavedProducts.route) },
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
                     }
-                }
-
-                // Feature Cards Grid
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Recipe Finder Card
-                    FeatureCard(
-                        icon = R.drawable.basket            ,
-                        title = stringResource(id = R.string.food_suggestion),
-                        onClick = { /* Handle click */ },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    // Health Profile Card
-                    FeatureCard(
-                        icon = R.drawable.ic_health_profile,
-                        title = stringResource(id = R.string.health_profile),
-                        onClick = { navController.navigate(com.example.toxitracker.navigation.Screen.Profile.route) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Saved Items Card
-                    FeatureCard(
-                        icon = R.drawable.bookmark,
-                        title = stringResource(id = R.string.saved_items),
-                        onClick = { /* Handle click */ },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    // Chat Assistant Card
-                    FeatureCard(
-                        icon = R.drawable.robot,
-                        title = stringResource(id = R.string.chat_assistant),
-                        onClick = {
-                            navController.navigate(com.example.toxitracker.navigation.Screen.GeminiChat.route)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                    
+                    // Third row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // News & Tips Card
+                        FeatureCard(
+                            icon = R.drawable.news,
+                            title = stringResource(id = R.string.news_tips),
+                            onClick = { navController.navigate(Screen.News.route) },
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
+                        // Food Suggestion Card
+                        FeatureCard(
+                            icon = R.drawable.basket,
+                            title = stringResource(id = R.string.food_suggestion),
+                            onClick = { navController.navigate(Screen.FoodSuggestion.route) },
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
+                    }
+                    
+                    // Fourth row - Family Analysis Card
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Family Analysis Card
+                        FeatureCard(
+                            icon = R.drawable.robot,
+                            title = rememberTranslatedText("Family Analysis"),
+                            onClick = { 
+                                // Navigate to the family health profile list
+                                navController.navigate(Screen.FamilyHealthProfileList.route)
+                            },
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
+                        
+                        // Empty spacer to balance the layout
+                        Spacer(
+                            modifier = Modifier.weight(1f, fill = true)
+                        )
+                    }
+                    
+                    // Add extra padding at the bottom
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }
@@ -442,31 +505,51 @@ fun FeatureCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Use rememberTranslatedText to enable dynamic translation
+    val translatedTitle = rememberTranslatedText(title)
+    
     Card(
         modifier = modifier
-            .height(100.dp)
+            .height(100.dp)  // Slightly reduced height
+            .fillMaxWidth()  // Ensure cards fill their allocated width
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = LightPurple ,
+            contentColor = Color.Black
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(id = icon),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = icon),
+                    contentDescription = translatedTitle,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+            
             Spacer(modifier = Modifier.height(8.dp))
+            
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.Center
+                text = translatedTitle,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

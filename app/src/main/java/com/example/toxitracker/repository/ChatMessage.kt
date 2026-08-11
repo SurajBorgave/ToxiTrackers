@@ -1,0 +1,10 @@
+package com.example.toxitracker.repository
+
+import androidx.compose.ui.graphics.ImageBitmap
+
+data class ChatMessage(
+    val isUser: Boolean,
+    val message: String,
+    val image: ImageBitmap? = null,
+    val timestamp: Long = System.currentTimeMillis()
+) 

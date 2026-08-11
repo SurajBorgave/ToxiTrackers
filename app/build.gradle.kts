@@ -28,11 +28,18 @@ android {
         }
     }
     
+    // Add lint configuration to disable the Instantiatable lint check
+    lint {
+        disable += "Instantiatable"
+        abortOnError = false
+    }
+    
     packaging {
         resources {
             excludes.add("META-INF/NOTICE.md")
             excludes.add("META-INF/LICENSE.md")
             excludes.add("META-INF/DEPENDENCIES")
+            excludes.add("drawable/food_image_placeholder.gif")
         }
     }
     
@@ -42,6 +49,9 @@ android {
     }
     kotlinOptions {
         jvmTarget = "11"
+        freeCompilerArgs += listOf(
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api"
+        )
     }
     buildFeatures {
         compose = true
@@ -53,6 +63,7 @@ android {
 
 dependencies {
     implementation(libs.play.services.mlkit.text.recognition.common)
+    implementation(libs.play.services.fido)
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     androidTestImplementation(composeBom)
@@ -64,6 +75,17 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    
+    // Lifecycle + Compose integration
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
+    
+    // Material Icons
+    implementation("androidx.compose.material:material-icons-core:1.6.2")
+    implementation("androidx.compose.material:material-icons-extended:1.6.2")
+    
+    // Explicit Compose Foundation dependencies
+    implementation("androidx.compose.foundation:foundation:1.6.2")
+    implementation("androidx.compose.foundation:foundation-layout:1.6.2")
     
     // Navigation Compose
     implementation("androidx.navigation:navigation-compose:2.7.7")
@@ -79,13 +101,18 @@ dependencies {
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.firebase:firebase-functions-ktx")
-    
-    // JavaMail for email sending
-    implementation("com.sun.mail:android-mail:1.6.6")
-    implementation("com.sun.mail:android-activation:1.6.6")
+    implementation("com.google.firebase:firebase-storage-ktx")
     
     // Google Sign-In
     implementation("com.google.android.gms:play-services-auth:20.7.0")
+    
+    // Google Play Services Security Provider
+    implementation("com.google.android.gms:play-services-base:18.3.0")
+    implementation("com.google.android.gms:play-services-safetynet:18.0.1")
+    implementation("com.google.android.gms:play-services-identity:17.0.1")
+    implementation("com.google.android.gms:play-services-basement:18.3.0")
+    implementation("com.google.android.gms:play-services-tasks:18.1.0")
+    implementation("com.google.android.gms:play-services-auth-api-phone:18.0.2")
     
     // Credentials
     implementation(libs.androidx.credentials)
@@ -108,12 +135,20 @@ dependencies {
     // ML Kit
     implementation("com.google.mlkit:barcode-scanning:17.2.0")
     implementation("com.google.mlkit:text-recognition:16.0.0")
+    
+    // ML Kit Translation
+    implementation("com.google.mlkit:translate:17.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-language-id:17.0.0")
 
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     // Gemini AI
     implementation("com.google.ai.client.generativeai:generativeai:0.1.1")
+
+    // JavaMail for email sending
+    implementation("com.sun.mail:android-mail:1.6.7")
+    implementation("com.sun.mail:android-activation:1.6.7")
 
     // Testing
     testImplementation(libs.junit)

@@ -55,11 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.example.toxitracker.navigation.Screen
-import com.example.toxitracker.utils.EmailTest
 import com.example.toxitracker.utils.FirebaseAuthManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.widget.Toast
+import com.example.toxitracker.utils.CloudFunctionsHelper
 
 @Composable
 fun EmailVerificationScreen(
@@ -437,7 +437,7 @@ fun EmailVerificationScreen(
                 onClick = {
                     coroutineScope.launch {
                         isTestLoading = true
-                        testResult = EmailTest.sendTestEmail(context)
+                        testResult = CloudFunctionsHelper.testEmailFunctionality(context)
                         isTestLoading = false
                         showTestDialog = true
                     }

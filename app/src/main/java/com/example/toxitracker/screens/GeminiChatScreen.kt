@@ -18,6 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,60 +39,46 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.toxitracker.R
 import com.example.toxitracker.ui.theme.PrimaryGreen
+import com.example.toxitracker.repository.ChatMessage
+import com.example.toxitracker.utils.TypewriterText
+import com.example.toxitracker.utils.rememberTranslatedText
+import com.example.toxitracker.viewmodel.GeminiChatViewModel
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.ai.client.generativeai.type.generationConfig
 import kotlinx.coroutines.launch
-import com.example.toxitracker.utils.GeminiApiManager
 
-// Data class to represent chat messages
-data class ChatMessage(
-    val content: String,
-    val isUserMessage: Boolean = false,
-    val isPending: Boolean = false
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GeminiChatScreen(navController: NavHostController) {
+fun GeminiChatScreen(
+    navController: NavHostController,
+    viewModel: GeminiChatViewModel = viewModel(
+        factory = GeminiChatViewModel.Factory(LocalContext.current)
+    )
+) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-
-    // Hard-coded default API key - no need to fetch from storage
-    val apiKey = "AIzaSyAkN7fmeOkdmiFkfwev0sY5n-iBHcwQ1Ok" // Using the API key from the screenshot
-
-    // State for chat messages
-    val chatMessages = remember { mutableStateListOf<ChatMessage>() }
-
-    // State for input text
+    
+    val chatMessages by viewModel.chatMessages.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+    
+    val lazyListState = rememberLazyListState()
+    
     var userInput by remember { mutableStateOf("") }
-
-    // State for loading indicator
-    var isLoading by remember { mutableStateOf(false) }
-
-    // Lazy list state to scroll to the bottom when a new message is added
-    val listState = rememberLazyListState()
-
-    // Initialize with a welcome message
-    val welcomeMessage = stringResource(id = R.string.gemini_welcome_message)
-    LaunchedEffect(Unit) {
-        chatMessages.add(
-            ChatMessage(
-                content = welcomeMessage,
-                isUserMessage = false
-            )
-        )
-    }
-
-    // Scroll to bottom effect
+    
+    // Effect to scroll to bottom when new messages arrive
     LaunchedEffect(chatMessages.size) {
         if (chatMessages.isNotEmpty()) {
-            listState.animateScrollToItem(chatMessages.size - 1)
+            lazyListState.animateScrollToItem(chatMessages.size - 1)
         }
     }
+<<<<<<< HEAD
 
     fun scrollToBottom() {
         scope.launch {
@@ -197,157 +188,255 @@ fun GeminiChatScreen(navController: NavHostController) {
                     )
                 )
             )
+=======
+    
+    // API key for Gemini - would be better to load this from a secure source
+    val apiKey = "AIzaSyAkN7fmeOkdmiFkfwev0sY5n-iBHcwQ1Ok"
+    
+    Surface(
+        color = Color(0xFFF8F9FA),
+        modifier = Modifier.fillMaxSize()
+>>>>>>> e30ec68 (Initial commit)
     ) {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.robot),
-                                contentDescription = "Chatbot",
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White)
-                                    .padding(6.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = "ToxiTracker",
-                                    style = MaterialTheme.typography.titleMedium,
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(elevation = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = ModernBlue),
+                    shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                ) {
+                    TopAppBar(
+                        title = { 
+                            Text(
+                                text = rememberTranslatedText(stringResource(id = R.string.bot)),
+                                style = MaterialTheme.typography.titleLarge.copy(
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text(
-                                    text = "Nutrition Assistant",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White.copy(alpha = 0.8f)
+                            ) 
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(
+                                    Icons.Default.ArrowBack, 
+                                    contentDescription = stringResource(id = R.string.back),
+                                    tint = Color.White
                                 )
                             }
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { navController.navigateUp() }) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_back),
-                                contentDescription = "Back",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = PrimaryGreen,
-                        titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White
-                    ),
-                    modifier = Modifier.shadow(elevation = 8.dp)
-                )
-            },
-            containerColor = Color.Transparent
+                        },
+                        actions = {
+                            if (chatMessages.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.clearChat() }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Clear,
+                                        contentDescription = rememberTranslatedText(stringResource(id = R.string.clear_chat)),
+                                        tint = Color.White
+                                    )
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent
+                        )
+                    )
+                }
+            }
         ) { paddingValues ->
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                // Chat messages area
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(vertical = 16.dp)
+                Column(
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    items(chatMessages) { message ->
-                        AnimatedVisibility(
-                            visible = true,
-                            enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
-                                initialOffsetY = { 50 },
-                                animationSpec = tween(300)
-                            ),
-                            exit = fadeOut()
+                    // Chat messages
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        state = lazyListState,
+                        contentPadding = PaddingValues(vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(chatMessages) { message ->
+                            ChatMessageItem(message = message)
+                        }
+                        
+                        if (isLoading) {
+                            item {
+                                LoadingMessageItem()
+                            }
+                        }
+                    }
+                    
+                    // Error message
+                    AnimatedVisibility(visible = errorMessage != null) {
+                        errorMessage?.let {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color(0xFFFFEBEE)
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    text = it,
+                                    color = Color(0xFFD32F2F),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                    
+                    // Input section
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .shadow(elevation = 8.dp, shape = RoundedCornerShape(24.dp)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ChatBubble(message = message)
+                            // Text input
+                            OutlinedTextField(
+                                value = userInput,
+                                onValueChange = { userInput = it },
+                                placeholder = { 
+                                    Text(
+                                        text = rememberTranslatedText(stringResource(id = R.string.type_message_hint)),
+                                        color = Color.Gray
+                                    ) 
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 8.dp),
+                                keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Send),
+                                keyboardActions = KeyboardActions(onSend = {
+                                    if (userInput.isNotEmpty()) {
+                                        viewModel.sendMessage(userInput, null, null, apiKey)
+                                        userInput = ""
+                                        focusManager.clearFocus()
+                                    }
+                                }),
+                                singleLine = true,
+                                colors = TextFieldDefaults.outlinedTextFieldColors(
+                                    focusedBorderColor = ModernBlue,
+                                    unfocusedBorderColor = Color.LightGray,
+                                    cursorColor = ModernBlue,
+                                    containerColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                            
+                            // Send button
+                            Card(
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(48.dp),
+                                shape = CircleShape,
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (userInput.isNotEmpty()) ModernBlue else Color.LightGray
+                                )
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        if (userInput.isNotEmpty()) {
+                                            viewModel.sendMessage(userInput, null, null, apiKey)
+                                            userInput = ""
+                                            focusManager.clearFocus()
+                                        }
+                                    },
+                                    enabled = userInput.isNotEmpty(),
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Send,
+                                        contentDescription = rememberTranslatedText(stringResource(id = R.string.send_message)),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-
-                // Input area at the bottom
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .shadow(elevation = 4.dp, shape = RoundedCornerShape(24.dp)),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    )
-                ) {
-                    Row(
+                
+                // Initial empty state
+                if (chatMessages.isEmpty() && !isLoading) {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(32.dp)
+                            .align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        // Text input field
-                        TextField(
-                            value = userInput,
-                            onValueChange = { userInput = it },
+                        Card(
                             modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
-                            placeholder = {
-                                Text(
-                                    stringResource(id = R.string.type_message_hint),
-                                    color = Color.Gray.copy(alpha = 0.7f)
-                                )
-                            },
-                            colors = TextFieldDefaults.textFieldColors(
-                                containerColor = Color.White,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                cursorColor = PrimaryGreen
-                            ),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                            keyboardActions = KeyboardActions(onSend = { sendMessage() }),
-                            singleLine = false,
-                            maxLines = 3
-                        )
-
-                        // Send button
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .shadow(4.dp, CircleShape)
-                                .clip(CircleShape)
-                                .background(
-                                    if (userInput.isNotBlank() && !isLoading)
-                                        PrimaryGreen
-                                    else
-                                        Color.LightGray
-                                )
-                                .clickable(enabled = userInput.isNotBlank() && !isLoading) {
-                                    sendMessage()
-                                },
-                            contentAlignment = Alignment.Center
+                                .size(100.dp)
+                                .shadow(elevation = 8.dp, shape = CircleShape),
+                            shape = CircleShape,
+                            colors = CardDefaults.cardColors(
+                                containerColor = ModernLightBlue
+                            )
                         ) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = Color.White,
-                                    strokeWidth = 2.dp
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccountCircle,
+                                    contentDescription = rememberTranslatedText(stringResource(id = R.string.bot_avatar)),
+                                    modifier = Modifier.size(64.dp),
+                                    tint = ModernBlue
                                 )
-                            } else {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_send),
-                                    contentDescription = "Send",
-                                    modifier = Modifier.size(24.dp)
+                            }
+                        }
+                        
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = rememberTranslatedText(stringResource(id = R.string.toxitracker_assistant)),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ModernDarkText
+                                )
+                                
+                                Spacer(modifier = Modifier.height(12.dp))
+                                
+                                Text(
+                                    text = rememberTranslatedText(stringResource(id = R.string.ask_about_nutrition)),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    textAlign = TextAlign.Center,
+                                    color = ModernDarkText.copy(alpha = 0.7f)
                                 )
                             }
                         }
@@ -359,116 +448,161 @@ fun GeminiChatScreen(navController: NavHostController) {
 }
 
 @Composable
-fun ChatBubble(message: ChatMessage) {
-    Row(
+fun ChatMessageItem(message: ChatMessage) {
+    val isUser = message.isUser
+    
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        horizontalArrangement = if (message.isUserMessage) Arrangement.End else Arrangement.Start
+        contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart
     ) {
-        if (!message.isUserMessage) {
-            // Bot avatar
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFE0E0E0), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.robot),
-                    contentDescription = "Bot",
-                    modifier = Modifier
-                        .size(32.dp)
-                        .padding(2.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-
-        Box(
+        Card(
             modifier = Modifier
-                .widthIn(max = 300.dp)
-                .clip(
-                    RoundedCornerShape(
-                        topStart = if (message.isUserMessage) 20.dp else 0.dp,
-                        topEnd = if (message.isUserMessage) 0.dp else 20.dp,
-                        bottomStart = 20.dp,
-                        bottomEnd = 20.dp
-                    )
-                )
+                .fillMaxWidth(0.85f)
                 .shadow(
-                    elevation = 2.dp,
+                    elevation = 4.dp,
                     shape = RoundedCornerShape(
-                        topStart = if (message.isUserMessage) 20.dp else 0.dp,
-                        topEnd = if (message.isUserMessage) 0.dp else 20.dp,
-                        bottomStart = 20.dp,
-                        bottomEnd = 20.dp
-                    ),
-                    clip = true
-                )
-                .background(
-                    color = if (message.isUserMessage) {
-                        PrimaryGreen
-                    } else if (message.isPending) {
-                        Color.LightGray
-                    } else {
-                        Color.White
-                    }
-                )
-                .padding(16.dp)
+                        topStart = if (isUser) 16.dp else 4.dp,
+                        topEnd = if (isUser) 4.dp else 16.dp,
+                        bottomStart = 16.dp,
+                        bottomEnd = 16.dp
+                    )
+                ),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isUser) ModernLightGreen else ModernLightBlue
+            ),
+            shape = RoundedCornerShape(
+                topStart = if (isUser) 16.dp else 4.dp,
+                topEnd = if (isUser) 4.dp else 16.dp,
+                bottomStart = 16.dp,
+                bottomEnd = 16.dp
+            )
         ) {
-            if (message.isPending) {
-                Row(
-                    modifier = Modifier.width(40.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                // Avatar for bot messages
+                if (!isUser) {
+                    Card(
+                        shape = CircleShape,
+                        colors = CardDefaults.cardColors(containerColor = ModernBlue),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .shadow(4.dp, CircleShape)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AccountCircle,
+                                contentDescription = rememberTranslatedText(stringResource(id = R.string.bot_avatar)),
+                                modifier = Modifier.size(24.dp),
+                                tint = Color.White
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+                
+                // Message content
+                Column(modifier = Modifier.weight(1f)) {
+                    if (!isUser) {
+                        TypewriterText(
+                            text = message.message,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                    } else {
+                        Text(
+                            text = message.message,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                color = ModernDarkText
+                            )
+                        )
+                    }
+                }
+                
+                // Avatar for user messages
+                if (isUser) {
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Card(
+                        shape = CircleShape,
+                        colors = CardDefaults.cardColors(containerColor = ModernGreen),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .shadow(4.dp, CircleShape)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AccountCircle,
+                                contentDescription = rememberTranslatedText(stringResource(id = R.string.user_avatar)),
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LoadingMessageItem() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 64.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Card(
+            shape = RoundedCornerShape(
+                topStart = 4.dp,
+                topEnd = 16.dp,
+                bottomStart = 16.dp,
+                bottomEnd = 16.dp
+            ),
+            colors = CardDefaults.cardColors(
+                containerColor = ModernLightPink
+            ),
+            modifier = Modifier.shadow(4.dp, RoundedCornerShape(16.dp))
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Card(
+                    shape = CircleShape,
+                    colors = CardDefaults.cardColors(containerColor = ModernPink),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .shadow(4.dp, CircleShape)
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Color.Gray)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Color.Gray)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Color.Gray)
-                    )
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White
+                        )
+                    }
                 }
-            } else {
+                
+                Spacer(modifier = Modifier.width(12.dp))
+                
                 Text(
-                    text = message.content,
-                    color = if (message.isUserMessage) Color.White else Color.Black.copy(alpha = 0.8f),
-                    textAlign = if (message.isPending) TextAlign.Center else TextAlign.Start
-                )
-            }
-        }
-
-        if (message.isUserMessage) {
-            Spacer(modifier = Modifier.width(8.dp))
-            // User avatar
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFE0E0E0), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_alert),
-                    contentDescription = "User",
-                    modifier = Modifier
-                        .size(32.dp)
-                        .padding(2.dp)
+                    text = "Thinking...",
+                    color = ModernDarkText,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Medium
+                    )
                 )
             }
         }

@@ -12,22 +12,18 @@ const nodemailer = require('nodemailer');
 // Initialize Firebase Admin SDK
 admin.initializeApp();
 
-// Create a secure email transporter with explicit credentials
-// IMPORTANT: Replace these values with your actual Gmail credentials
-// For Gmail, use an App Password generated in your Google account
-const EMAIL_USER = 'toxitracker.app@gmail.com'; 
-const EMAIL_PASSWORD = 'abcdefghijklmnop'; // Remove spaces from app password
-
+// Configure Nodemailer with your SMTP settings
+// Store these securely in Firebase environment variables
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: EMAIL_USER,
-    pass: EMAIL_PASSWORD
+    user: functions.config().email.user,
+    pass: functions.config().email.password
   }
 });
 
 // Log for debugging - make sure this only shows in the function logs, not emails
-console.log('Email service initialized with account:', EMAIL_USER);
+console.log('Email service initialized with account:', functions.config().email.user);
 
 /**
  * Cloud function to send emails
@@ -147,4 +143,94 @@ exports.sendWelcomeEmail = functions.firestore
       console.error('Error sending welcome email:', error);
       return null;
     }
-  }); 
+  });
+
+exports.sendVerificationEmail = functions.https.onCall(async (data, context) => {
+  try {
+    // Validate input data
+    const { email, otp, username } = data;
+    
+    if (!email || !otp || !username) {
+      throw new functions.https.HttpsError(
+        'invalid-argument', 
+        'Missing required fields'
+      );
+    }
+    
+    // Create email content
+    const mailOptions = {
+      from: `"ToxiTracker App" <${functions.config().email.user}>`,
+      to: email,
+      subject: 'Verify Your ToxiTracker Account',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #4CAF50;">Verify Your ToxiTracker Account</h2>
+          <p>Hi ${username},</p>
+          <p>Thank you for signing up for ToxiTracker! To complete your registration, please use the verification code below:</p>
+          <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 24px; letter-spacing: 5px; margin: 20px 0;">
+            <strong>${otp}</strong>
+          </div>
+          <p>This code will expire in 10 minutes.</p>
+          <p>If you didn't request this code, you can safely ignore this email.</p>
+          <p>Best regards,<br>The ToxiTracker Team</p>
+        </div>
+      `
+    };
+    
+    // Send email
+    await transporter.sendMail(mailOptions);
+    
+    // Return success
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending verification email:', error);
+    throw new functions.https.HttpsError(
+      'internal', 
+      'Failed to send verification email'
+    );
+  }
+});
+
+// Optional: Add a function to send welcome emails
+exports.sendWelcomeEmail = functions.https.onCall(async (data, context) => {
+  try {
+    const { email, username } = data;
+    
+    if (!email || !username) {
+      throw new functions.https.HttpsError(
+        'invalid-argument', 
+        'Missing required fields'
+      );
+    }
+    
+    const mailOptions = {
+      from: `"ToxiTracker App" <${functions.config().email.user}>`,
+      to: email,
+      subject: 'Welcome to ToxiTracker!',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #4CAF50;">Welcome to ToxiTracker!</h2>
+          <p>Hi ${username},</p>
+          <p>Thank you for joining ToxiTracker! We're excited to have you on board.</p>
+          <p>With ToxiTracker, you can:</p>
+          <ul>
+            <li>Scan product barcodes to learn about ingredients</li>
+            <li>Identify potentially harmful ingredients in products</li>
+            <li>Make informed choices about what you consume</li>
+          </ul>
+          <p>If you have any questions or feedback, please don't hesitate to contact us.</p>
+          <p>Best regards,<br>The ToxiTracker Team</p>
+        </div>
+      `
+    };
+    
+    await transporter.sendMail(mailOptions);
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending welcome email:', error);
+    throw new functions.https.HttpsError(
+      'internal', 
+      'Failed to send welcome email'
+    );
+  }
+}); 

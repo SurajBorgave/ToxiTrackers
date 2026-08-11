@@ -1,5 +1,9 @@
 package com.example.toxitracker.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,6 +29,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,7 +70,12 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.toxitracker.R
 import com.example.toxitracker.api.Article
+import com.example.toxitracker.ui.theme.LightSkyBlue
 import com.example.toxitracker.ui.theme.PrimaryGreen
+import com.example.toxitracker.ui.theme.PureBlack
+import com.example.toxitracker.ui.theme.SoftRed
+import com.example.toxitracker.ui.theme.SurfaceLight
+import com.example.toxitracker.utils.rememberTranslatedText
 import com.example.toxitracker.viewmodel.NewsUiState
 import com.example.toxitracker.viewmodel.NewsViewModel
 
@@ -78,7 +89,12 @@ fun NewsScreen(navController: NavHostController) {
     
     // Tab selection state
     var selectedTabIndex by remember { mutableStateOf(0) }
-    val tabs = listOf("Food Safety", "Related to You", "Trending")
+    // Translate tab titles
+    val tabs = listOf(
+        rememberTranslatedText(stringResource(id = R.string.general_news)),
+        rememberTranslatedText(stringResource(id = R.string.health_concerns)),
+        rememberTranslatedText(stringResource(id = R.string.ingredient_risks))
+    )
     
     // Get current states
     val foodSafetyState by viewModel.foodSafetyNewsState.collectAsState()
@@ -87,7 +103,6 @@ fun NewsScreen(navController: NavHostController) {
     
     // Load news for a commonly scanned ingredient as example
     // In a real app, this would come from user's scan history
-    // For now, we'll just use a placeholder
     remember {
         viewModel.loadNewsForIngredient("artificial sweeteners")
         true
@@ -101,23 +116,23 @@ fun NewsScreen(navController: NavHostController) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.news),
-                            contentDescription = "News",
+                            painter = painterResource(id = R.drawable.newsimage),
+                            contentDescription = stringResource(id = R.string.news),
                             modifier = Modifier
                                 .size(28.dp)
                                 .padding(end = 8.dp)
                         )
                         Text(
-                            text = "News & Alerts",
+                            text = rememberTranslatedText(stringResource(id = R.string.news_title)),
                             style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
+                            color = PureBlack,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PrimaryGreen,
-                    titleContentColor = Color.White
+                    containerColor = LightSkyBlue,
+                    titleContentColor = PureBlack
                 )
             )
         }
@@ -131,14 +146,33 @@ fun NewsScreen(navController: NavHostController) {
             TabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = Color.White,
-                contentColor = PrimaryGreen
+                contentColor = Color(0xFF1976D2), // Deep blue
+                divider = {
+                    Divider(
+                        thickness = 2.dp,
+                        color = Color(0xFF1976D2).copy(alpha = 0.2f)
+                    )
+                }
             ) {
                 tabs.forEachIndexed { index, title ->
+                    val isSelected = selectedTabIndex == index
+                    val tabColor = when (index) {
+                        0 -> SoftRed            // Food Safety - Red
+                        1 -> Color(0xFFFFA726)  // Health Concerns - Orange
+                        2 -> Color(0xFFFFD54F)  // Ingredient Risks - Amber
+                        else -> SoftRed
+                    }
+                    
                     Tab(
-                        text = { Text(title) },
-                        selected = selectedTabIndex == index,
+                        text = { 
+                            Text(
+                                text = title,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            ) 
+                        },
+                        selected = isSelected,
                         onClick = { selectedTabIndex = index },
-                        selectedContentColor = PrimaryGreen,
+                        selectedContentColor = tabColor,
                         unselectedContentColor = Color.Gray
                     )
                 }
@@ -146,71 +180,110 @@ fun NewsScreen(navController: NavHostController) {
             
             // Content based on selected tab
             when (selectedTabIndex) {
-                0 -> FoodSafetyNewsContent(viewModel, foodSafetyState)
-                1 -> ProductRelatedNewsContent(viewModel, productState)
-                2 -> TrendingTopicsContent(viewModel, trendingState)
+                0 -> FoodSafetyNewsContent(viewModel, foodSafetyState, navController)
+                1 -> ProductRelatedNewsContent(viewModel, productState, navController)
+                2 -> TrendingTopicsContent(viewModel, trendingState, navController)
             }
         }
     }
 }
 
 @Composable
-fun FoodSafetyNewsContent(viewModel: NewsViewModel, state: NewsUiState) {
+fun FoodSafetyNewsContent(viewModel: NewsViewModel, state: NewsUiState, navController: NavHostController) {
     when (state) {
         is NewsUiState.Loading -> {
             LoadingIndicator()
         }
         is NewsUiState.Error -> {
-            ErrorView(message = state.message)
+            NewsErrorView(
+                message = rememberTranslatedText(state.message),
+                onRetry = { viewModel.loadFoodSafetyNews() }
+            )
         }
         is NewsUiState.Success -> {
             NewsContentList(
-                title = "Food Safety News",
-                description = "Latest updates on food safety, recalls, and regulations",
+                title = stringResource(id = R.string.food_safety_news),
+                description = stringResource(id = R.string.food_safety_description),
                 articles = state.articles,
-                viewModel = viewModel
+                onArticleClick = { article ->
+                    // Open the article in the browser
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.url))
+                    navController.context.startActivity(intent)
+                }
             )
         }
     }
 }
 
 @Composable
-fun ProductRelatedNewsContent(viewModel: NewsViewModel, state: NewsUiState) {
+fun ProductRelatedNewsContent(viewModel: NewsViewModel, state: NewsUiState, navController: NavHostController) {
     when (state) {
         is NewsUiState.Loading -> {
             LoadingIndicator()
         }
         is NewsUiState.Error -> {
-            ErrorView(message = state.message)
+            NewsErrorView(
+                message = rememberTranslatedText(state.message),
+                onRetry = { 
+                    viewModel.loadNewsForIngredient("artificial sweeteners") 
+                }
+            )
         }
         is NewsUiState.Success -> {
             NewsContentList(
-                title = "Related to Your Products",
-                description = "News about ingredients you've recently scanned",
+                title = stringResource(id = R.string.health_nutrition_news),
+                description = stringResource(id = R.string.health_nutrition_description),
                 articles = state.articles,
-                viewModel = viewModel
+                onArticleClick = { article ->
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.url))
+                    navController.context.startActivity(intent)
+                }
             )
         }
     }
 }
 
 @Composable
-fun TrendingTopicsContent(viewModel: NewsViewModel, state: NewsUiState) {
+fun TrendingTopicsContent(viewModel: NewsViewModel, state: NewsUiState, navController: NavHostController) {
     when (state) {
         is NewsUiState.Loading -> {
             LoadingIndicator()
         }
         is NewsUiState.Error -> {
-            ErrorView(message = state.message)
+            NewsErrorView(
+                message = rememberTranslatedText(state.message),
+                onRetry = { viewModel.loadTrendingTopics() }
+            )
         }
         is NewsUiState.Success -> {
             NewsContentList(
-                title = "Trending Topics",
-                description = "What's hot in food safety and nutrition",
+                title = stringResource(id = R.string.ingredient_safety_updates),
+                description = stringResource(id = R.string.ingredient_safety_description),
                 articles = state.articles,
-                viewModel = viewModel
+                onArticleClick = { article ->
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.url))
+                    navController.context.startActivity(intent)
+                }
             )
         }
+    }
+}
+
+// Add a helper function to open URLs outside the app
+private fun openUrlInBrowser(url: String, context: android.content.Context) {
+    try {
+        val intent = Intent().apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse(url)
+        }
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        Toast.makeText(
+            context,
+            "Unable to open article link",
+            Toast.LENGTH_SHORT
+        ).show()
+        Log.e("NewsScreen", "Error opening URL: $url", e)
     }
 }
 
@@ -219,176 +292,96 @@ fun NewsContentList(
     title: String,
     description: String,
     articles: List<Article>,
-    viewModel: NewsViewModel
+    onArticleClick: (Article) -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         item {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Featured article card (first article if available)
-            if (articles.isNotEmpty()) {
-                val featuredArticle = articles.first()
-                FeaturedNewsCard(article = featuredArticle, viewModel = viewModel)
-                Spacer(modifier = Modifier.height(24.dp))
+            Column(modifier = Modifier.padding(bottom = 16.dp)) {
+                Text(
+                    text = rememberTranslatedText(title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryGreen
+                )
+                
+                Text(
+                    text = rememberTranslatedText(description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         
-        // Alerts section (if this is safety news)
-        if (title == "Food Safety News") {
-            item {
-                Text(
-                    text = "⚠️ Recent Alerts",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            
-            // Show first 3 articles as alerts
-            val alertArticles = articles.take(3)
-            items(alertArticles) { article ->
-                AlertCard(article = article, viewModel = viewModel)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            
-            item {
-                Divider(modifier = Modifier.padding(vertical = 8.dp))
-                Text(
-                    text = "More News",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            
-            // Rest of the articles
-            val restOfArticles = articles.drop(3)
-            items(restOfArticles) { article ->
-                NewsCard(article = article, viewModel = viewModel)
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        } else {
-            // Regular news articles
-            items(articles.drop(1)) { article ->
-                NewsCard(article = article, viewModel = viewModel)
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+        items(articles) { article ->
+            NewsArticleCard(
+                article = article,
+                onClick = { onArticleClick(article) }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-fun FeaturedNewsCard(article: Article, viewModel: NewsViewModel) {
+fun NewsArticleCard(article: Article, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { /* Open article detail */ },
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            .clickable(onClick = onClick),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 4.dp
+        ),
+        shape = RoundedCornerShape(12.dp)
     ) {
         Column {
-            // Image
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(article.urlToImage ?: R.drawable.sample_news)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                error = painterResource(id = R.drawable.sample_news)
-            )
+            // Article image
+            article.urlToImage?.let { imageUrl ->
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(imageUrl)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = stringResource(id = R.string.article_image),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                )
+            }
             
-            // Content
+            // Article content
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = article.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                Text(
-                    text = article.description ?: "No description available",
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
+                // Source and date
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = article.source.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = PrimaryGreen
-                    )
+                    article.source?.let { source ->
+                        Text(
+                            text = rememberTranslatedText(source.name ?: stringResource(id = R.string.unknown_source)),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = PrimaryGreen,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     
                     Text(
-                        text = viewModel.formatPublishedDate(article.publishedAt),
+                        text = rememberTranslatedText(formatDate(article.publishedAt)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun NewsCard(article: Article, viewModel: NewsViewModel) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { /* Open article detail */ },
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(modifier = Modifier.padding(16.dp)) {
-            // Image thumbnail
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(article.urlToImage ?: R.drawable.sample_news)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                error = painterResource(id = R.drawable.sample_news)
-            )
-            
-            Spacer(modifier = Modifier.width(16.dp))
-            
-            // Article text content
-            Column(modifier = Modifier.weight(1f)) {
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                // Title
                 Text(
-                    text = article.title,
+                    text = rememberTranslatedText(article.title ?: ""),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
@@ -397,71 +390,24 @@ fun NewsCard(article: Article, viewModel: NewsViewModel) {
                 
                 Spacer(modifier = Modifier.height(4.dp))
                 
+                // Description
                 Text(
-                    text = article.source.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = PrimaryGreen
-                )
-                
-                Spacer(modifier = Modifier.height(4.dp))
-                
-                Text(
-                    text = viewModel.formatPublishedDate(article.publishedAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun AlertCard(article: Article, viewModel: NewsViewModel) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { /* Open article detail */ },
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFFFF3F3)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Alert icon
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFFD6D6)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_alert),
-                    contentDescription = "Alert",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
-            // Alert content
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = article.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    text = rememberTranslatedText(article.description ?: ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                // Read more button
                 Text(
-                    text = viewModel.formatPublishedDate(article.publishedAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
+                    text = stringResource(id = R.string.read_more),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = PrimaryGreen,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.End)
                 )
             }
         }
@@ -471,15 +417,33 @@ fun AlertCard(article: Article, viewModel: NewsViewModel) {
 @Composable
 fun LoadingIndicator() {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator(color = PrimaryGreen)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            CircularProgressIndicator(
+                color = PrimaryGreen,
+                modifier = Modifier.size(48.dp)
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Text(
+                text = rememberTranslatedText(stringResource(id = R.string.loading)),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }
 
 @Composable
-fun ErrorView(message: String) {
+fun NewsErrorView(message: String, onRetry: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -487,16 +451,17 @@ fun ErrorView(message: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
+        Icon(
             painter = painterResource(id = R.drawable.ic_error),
-            contentDescription = "Error",
-            modifier = Modifier.size(80.dp)
+            contentDescription = null,
+            tint = SoftRed,
+            modifier = Modifier.size(64.dp)
         )
         
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "Oops! Something went wrong",
+            text = rememberTranslatedText(stringResource(id = R.string.unable_load_news)),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
@@ -505,10 +470,38 @@ fun ErrorView(message: String) {
         Spacer(modifier = Modifier.height(8.dp))
         
         Text(
-            text = message,
+            text = rememberTranslatedText(message),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
-            color = Color.Gray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        Button(
+            onClick = onRetry,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PrimaryGreen
+            )
+        ) {
+            Text(stringResource(id = R.string.retry))
+        }
+    }
+}
+
+// Add this utility function to format date strings
+private fun formatDate(dateString: String?): String {
+    if (dateString.isNullOrEmpty()) return "Unknown date"
+    
+    return try {
+        // Simple formatting - in a real app, you might want to parse and format this properly
+        val parts = dateString.split("T")
+        if (parts.size >= 1) {
+            parts[0] // Return just the date part
+        } else {
+            dateString
+        }
+    } catch (e: Exception) {
+        "Unknown date"
     }
 } 

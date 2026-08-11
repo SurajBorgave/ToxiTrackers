@@ -2,17 +2,26 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
     <uses-permission android:name="android.permission.INTERNET" />
-
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" />
+    <!-- Add this permission to help with package verification -->
+    <uses-permission android:name="android.permission.GET_PACKAGE_SIZE" />
+    
     <!-- Camera Permission -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
+    
+    <!-- Storage Permissions -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" 
+                     android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+                     android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
 
     <application
+        android:name=".ToxiTrackerApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -22,6 +31,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ToxiTracker"
         android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="false"
         tools:targetApi="31">
         
         <!-- Specify Google Play Services version -->
@@ -29,17 +40,83 @@
             android:name="com.google.android.gms.version"
             android:value="@integer/google_play_services_version" />
             
+        <!-- Register Security Provider - needed for proper authentication -->
+        <meta-data
+            android:name="com.google.android.gms.security.SECURITY_PROVIDER_PACKAGE_OVERRIDE"
+            android:value="com.example.toxitracker" />
+
+        <!-- Package verification metadata -->
+        <meta-data
+            android:name="com.google.android.gms.vision.DEPENDENCIES"
+            android:value="barcode" />
+
+        <!-- Explicitly register Google Play package -->
+        <meta-data
+            android:name="com.google.android.gms.common.PACKAGE_NAME"
+            android:value="com.google.android.gms" />
+            
+        <!-- Explicitly register the provider-installer package -->
+        <meta-data
+            android:name="com.google.android.gms.security.PACKAGE_NAME"
+            android:value="com.example.toxitracker" />
+            
+        <!-- Register Google sign-in client ID -->
+        <meta-data
+            android:name="com.google.android.gms.signin.CLIENT_ID"
+            android:value="@string/web_client_id" />
+            
+        <!-- Remove the hardcoded SHA certificate - will be fetched dynamically -->
+        <!-- 
+        <meta-data
+            android:name="com.google.android.gms.signin.SHA1"
+            android:value="D5:90:40:80:C6:6B:E5:03:83:67:B6:0A:84:EC:96:B2:63:2F:2D:57" />
+        -->
+            
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.ToxiTracker">
+            android:theme="@style/Theme.ToxiTracker"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+            
+        <!-- Explicitly define the Google sign-in service -->
+        <service
+            android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
+            android:exported="true"
+            android:permission="com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION"
+            tools:node="merge" />
+
+        <!-- Explicitly define SuggestionsService for package verification -->
+        <service 
+            android:name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity"
+            android:exported="false"
+            tools:node="merge" />
+
+        <!-- Google Play Services Provider -->
+        <provider
+            android:name="com.google.android.gms.measurement.AppMeasurementContentProvider"
+            android:authorities="${applicationId}.google_measurement_service"
+            android:exported="false" />
+            
+        <!-- FileProvider for camera functionality -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true"
+            tools:replace="android:authorities">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"
+                tools:replace="android:resource" />
+        </provider>
     </application>
 
 </manifest>

@@ -1,53 +1,71 @@
-# ToxiTracker Firebase Cloud Functions
+# Firebase Cloud Functions Setup for ToxiTracker
 
-This directory contains the Firebase Cloud Functions used by the ToxiTracker app, primarily for sending emails like OTP verification and welcome emails.
+This folder contains Firebase Cloud Functions for ToxiTracker, particularly for secure email sending.
 
-## Setup Instructions
+## Prerequisites
 
-1. Install the Firebase CLI globally:
-   ```
-   npm install -g firebase-tools
-   ```
+1. Install Firebase CLI tools: `npm install -g firebase-tools`
+2. Login to Firebase: `firebase login`
+3. Initialize functions in your project (if not already done): `firebase init functions`
 
-2. Log in to Firebase:
-   ```
-   firebase login
-   ```
+## Email Configuration
 
-3. Initialize Firebase in your project (if not already done):
-   ```
-   firebase init
-   ```
-   Select "Functions" when prompted for which Firebase features you want to set up.
+The functions use Gmail SMTP for sending emails. To set this up securely:
 
-4. Update the email credentials in `index.js`:
-   - Replace `toxitracker.app@gmail.com` with your app's email address
-   - Replace `app-password-here` with an app password (generated from your email provider)
-   
-   Note: For Gmail, you need to enable 2-factor authentication and generate an app password.
+1. Create a Gmail account for your app or use an existing one
+2. Enable 2-Step Verification for this account
+3. Generate an App Password:
+   - Go to your Google Account settings (https://myaccount.google.com/)
+   - Select "Security" > "2-Step Verification"
+   - Scroll down to "App passwords" and create a new one for your app
 
-5. Uncomment the email sending code in both functions when ready for production.
+## Setting Environment Variables
 
-## Deploying the Functions
+Store your email credentials securely using Firebase environment variables:
 
-To deploy the functions to Firebase:
-
+```bash
+firebase functions:config:set email.user="your-app-email@gmail.com" email.password="your-app-password"
 ```
-cd functions
-npm install
+
+To verify the configuration:
+
+```bash
+firebase functions:config:get
+```
+
+## Deploying Functions
+
+Deploy the functions to Firebase:
+
+```bash
 firebase deploy --only functions
 ```
 
 ## Testing
 
-You can test the functions locally before deploying:
+You can test the functions locally:
 
-```
-firebase emulators:start --only functions
-```
+1. Save the functions config to a local file:
+   ```bash
+   firebase functions:config:get > .runtimeconfig.json
+   ```
 
-## Important Notes
+2. Run the emulator:
+   ```bash
+   firebase emulators:start --only functions
+   ```
 
-- The current implementation logs emails to the console instead of actually sending them for development purposes.
-- To enable actual email sending, uncomment the `await transporter.sendMail(mailOptions)` lines in each function.
-- Make sure to use environment variables or Firebase Config for storing sensitive information like email passwords in production. 
+## Required NPM Packages
+
+The functions require the following packages:
+
+- nodemailer: `npm install nodemailer --save`
+
+Add these to your functions folder before deploying.
+
+## Security Considerations
+
+- Email credentials are stored in Firebase environment variables, not in the codebase
+- The functions validate all inputs before processing
+- Error handling captures and logs errors without exposing sensitive information
+- The implementation uses HTTPS callable functions which offer better security than HTTP triggers 

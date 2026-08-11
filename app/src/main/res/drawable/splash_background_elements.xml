@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="640dp"
+    android:viewportWidth="360"
+    android:viewportHeight="640">
+
+    <!-- Light Green Leaf Top Right -->
+    <path
+        android:fillColor="#A8D8A8"
+        android:pathData="M320,70C340,50 360,45 360,45L360,0C360,0 320,10 300,30C280,50 280,85 280,85C280,85 300,90 320,70Z" />
+
+    <!-- Yellow Lemon Slice Top Right -->
+    <path
+        android:fillColor="#FFE082"
+        android:pathData="M360,160C360,138 342,120 320,120C298,120 280,138 280,160C280,182 298,200 320,200C342,200 360,182 360,160Z" />
+
+    <!-- Lemon Slice Inner Details -->
+    <path
+        android:fillColor="#FFECB3"
+        android:pathData="M320,130C335,130 348,143 348,160C348,177 335,190 320,190C305,190 292,177 292,160C292,143 305,130 320,130Z" />
+
+    <path
+        android:strokeColor="#FFD54F"
+        android:strokeWidth="1"
+        android:pathData="M320,120L320,200M280,160L360,160M294,134L346,186M346,134L294,186" />
+    <!-- Small Green Leaf Top Left Near Middle -->
+    <path
+        android:fillColor="#C8E6C9"
+        android:pathData="M270,140C270,140 245,150 240,170C235,190 250,210 250,210C250,210 260,195 265,175C270,155 270,140 270,140Z" />
+</vector>

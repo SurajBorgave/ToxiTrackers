@@ -1,5 +1,6 @@
 package com.example.toxitracker.screens
 
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -43,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,26 +56,36 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Observer
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.toxitracker.R
 import com.example.toxitracker.models.HighlightedIngredient
+import com.example.toxitracker.models.NutrientInfo
 import com.example.toxitracker.models.Product
+<<<<<<< HEAD
 import com.example.toxitracker.models.ProductAnalysisResponse
 import com.example.toxitracker.models.ProductResponse
+=======
+import com.example.toxitracker.models.ProductImages
+>>>>>>> e30ec68 (Initial commit)
 import com.example.toxitracker.ui.theme.PrimaryGreen
 import com.example.toxitracker.ui.theme.SecondaryGreen
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.toxitracker.api.ProductRepository
+<<<<<<< HEAD
 import com.example.toxitracker.utils.GeminiProductAnalyzer
+=======
+import com.example.toxitracker.navigation.Screen
+import com.example.toxitracker.navigation.Screen.Companion.createRoute
+>>>>>>> e30ec68 (Initial commit)
 import kotlinx.coroutines.launch
-import androidx.navigation.compose.rememberNavController
 import com.example.toxitracker.screens.OcrResult
+<<<<<<< HEAD
 import kotlinx.coroutines.CoroutineScope
 
 data class OcrResult(
@@ -119,15 +134,42 @@ private fun analyzeProductWithGemini(
             }
     }
 }
+=======
+import com.example.toxitracker.models.parseNutritionData
+import com.example.toxitracker.viewmodel.ProductDetailsViewModel
+import com.example.toxitracker.viewmodel.ViewModelFactory
+import com.example.toxitracker.util.ImageDisplayUtil
+import com.example.toxitracker.utils.rememberTranslatedText
+
+// Modern UI color palette
+val ModernBlue = Color(0xFF5B9BD5)
+val ModernLightBlue = Color(0xFFD6EAF8)
+val ModernYellow = Color(0xFFF7DC6F)
+val ModernPurple = Color(0xFFBB8FCE)
+val ModernRed = Color(0xFFEC7063)
+val ModernPink = Color(0xFFF5B7B1)
+val ModernGreen = Color(0xFF7DCEA0)
+val ModernDarkText = Color(0xFF212F3D)
+
+// Icons for the new sections (will be replaced with actual icons)
+val ic_warning = R.drawable.ic_info // Placeholder for warning icon
+val ic_eco = R.drawable.ic_leaf // Placeholder for eco icon
+val ic_compare = R.drawable.ic_analyze // Placeholder for compare icon
+>>>>>>> e30ec68 (Initial commit)
 
 @Composable
 fun ProductDetailsScreen(
-    navController: NavHostController,
-    barcode: String?
+    barcode: String,
+    onNavigateBack: () -> Unit,
+    navController: NavHostController? = null
 ) {
-    val scrollState = rememberScrollState()
-    var product by remember { mutableStateOf<Product?>(null) }
+    val context = LocalContext.current
+    val detailsViewModel: ProductDetailsViewModel = viewModel(
+        factory = ViewModelFactory(context.applicationContext as android.app.Application)
+    )
+    
     var isLoading by remember { mutableStateOf(true) }
+<<<<<<< HEAD
     var error by remember { mutableStateOf<String?>(null) }
     
     // States for OCR data
@@ -210,8 +252,15 @@ fun ProductDetailsScreen(
             navController.currentBackStackEntry?.savedStateHandle?.remove<OcrResult>("ocrResult")
         }
     }
+=======
+    var productData by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var productImages by remember { mutableStateOf<ProductImages?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+>>>>>>> e30ec68 (Initial commit)
     
+    // Fetch product data
     LaunchedEffect(barcode) {
+<<<<<<< HEAD
         if (barcode != null && barcode != "manual") {
             coroutineScope.launch {
                 try {
@@ -248,132 +297,70 @@ fun ProductDetailsScreen(
                         }
                     }.onFailure {
                         error = it.message
+=======
+        try {
+            val result = detailsViewModel.getProductDetails(barcode)
+            result.fold(
+                onSuccess = { data -> 
+                    productData = data
+                    
+                    // Check if product exists
+                    val productExists = data["exists"] as? Boolean ?: false
+                    if (!productExists) {
+                        errorMessage = "Product not found with barcode: $barcode"
+                        isLoading = false
+                        return@fold
+>>>>>>> e30ec68 (Initial commit)
                     }
-                } catch (e: Exception) {
-                    error = e.message
-                } finally {
+                    
+                    productImages = data["parsedImages"] as? ProductImages
+                    isLoading = false
+                },
+                onFailure = { error ->
+                    errorMessage = "Error loading product: ${error.message}"
                     isLoading = false
                 }
-            }
-        } else if (barcode != "manual") {
-            error = "Invalid barcode"
-            isLoading = false
-        } else {
-            // Manual entry mode
+            )
+        } catch (e: Exception) {
+            errorMessage = "Unexpected error: ${e.message}"
             isLoading = false
         }
     }
     
+    // Modern Surface as the screen background
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+        color = Color.White
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-        ) {
-            // Top Bar with back button
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(PrimaryGreen)
-            ) {
-                IconButton(
-                    onClick = { navController.popBackStack() },
-                    modifier = Modifier.align(Alignment.CenterStart)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = "Back",
-                        tint = Color.White
-                    )
-                }
-                
-                Text(
-                    text = stringResource(id = R.string.product_details),
-                    modifier = Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
+        // Content area
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Main content
+            if (!isLoading && errorMessage == null && productData != null) {
+                val nonNullProductImages = productImages
+                ProductDetailsContent(
+                    productData = productData!!,
+                    productImages = nonNullProductImages,
+                    barcode = barcode,
+                    navController = navController,
+                    onNavigateBack = onNavigateBack
                 )
             }
             
-            if (isManualEntry) {
-                // Manual barcode entry UI
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+            // States overlays (loading, error)
+            when {
+                isLoading -> {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.manual_barcode_entry),
-                            style = MaterialTheme.typography.headlineSmall,
-                            textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Bold
-                        )
-                        
-                        Spacer(modifier = Modifier.height(24.dp))
-                        
-                        androidx.compose.material3.OutlinedTextField(
-                            value = manualBarcode,
-                            onValueChange = { manualBarcode = it.trim() },
-                            label = { Text(stringResource(id = R.string.enter_barcode)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                            )
-                        )
-                        
-                        Spacer(modifier = Modifier.height(24.dp))
-                        
-                        Button(
-                            onClick = {
-                                if (manualBarcode.isNotEmpty()) {
-                                    // Navigate to product details with entered barcode
-                                    navController.navigate(
-                                        com.example.toxitracker.navigation.Screen.ProductDetails.createRoute(manualBarcode)
-                                    ) {
-                                        // Pop the current manual entry screen
-                                        popUpTo(navController.currentBackStackEntry?.destination?.route ?: "") { 
-                                            inclusive = true 
-                                        }
-                                    }
-                                }
-                            },
-                            enabled = manualBarcode.isNotEmpty(),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PrimaryGreen,
-                                disabledContainerColor = Color.Gray
-                            )
-                        ) {
-                            Text(stringResource(id = R.string.search))
-                        }
-                    }
-                }
-            } else if (isLoading) {
-                // Loading UI
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         CircularProgressIndicator(
-                            color = PrimaryGreen,
-                            modifier = Modifier.size(50.dp)
+                            color = ModernBlue,
+                            modifier = Modifier.size(48.dp)
                         )
-                        
                         Spacer(modifier = Modifier.height(16.dp))
+<<<<<<< HEAD
                         
                         Text(
                             text = stringResource(id = R.string.loading_product_details),
@@ -853,6 +840,310 @@ fun ProductDetailsScreen(
                                     color = Color.White
                                 )
                             }
+=======
+                        Text(
+                            text = rememberTranslatedText(stringResource(id = R.string.loading_product_details)),
+                            style = MaterialTheme.typography.bodyMedium.copy(color = ModernDarkText)
+                        )
+                    }
+                }
+                errorMessage != null -> {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_error),
+                            contentDescription = "Error",
+                            modifier = Modifier.size(72.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = rememberTranslatedText(stringResource(id = R.string.product_not_found)),
+                            style = MaterialTheme.typography.titleLarge.copy(color = ModernDarkText),
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = errorMessage ?: stringResource(id = R.string.unknown_error),
+                            textAlign = TextAlign.Center,
+                            color = ModernDarkText.copy(alpha = 0.7f)
+                        )
+                    }
+                }
+                productData == null && !isLoading -> {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_error),
+                            contentDescription = "Not Found",
+                            modifier = Modifier.size(72.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = rememberTranslatedText(stringResource(id = R.string.product_not_found)),
+                            style = MaterialTheme.typography.titleLarge.copy(color = ModernDarkText),
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductDetailsContent(
+    productData: Map<String, Any>,
+    productImages: ProductImages?,
+    barcode: String,
+    navController: NavHostController?,
+    onNavigateBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(top = 16.dp, bottom = 24.dp, start = 16.dp, end = 16.dp)
+    ) {
+        // Modern Product Header with image if available
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp , top=16.dp)
+        ) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(8.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = ModernLightBlue)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    // Back button row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Back button
+                        Card(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .shadow(2.dp, CircleShape),
+                            shape = CircleShape,
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        ) {
+                            IconButton(
+                                onClick = onNavigateBack,
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_back),
+                                    contentDescription = "Back",
+                                    tint = ModernDarkText,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        
+                        // Barcode as a small badge
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.6f))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.scan),
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = ModernDarkText.copy(alpha = 0.6f)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = rememberTranslatedText(barcode),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = ModernDarkText.copy(alpha = 0.6f)
+                                )
+                            )
+                        }
+                    }
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    // Product image if available
+                    if (productImages?.product != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(200.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .align(Alignment.CenterHorizontally)
+                        ) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(productImages.product)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "Product Image",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    
+                    // Title section
+                    Text(
+                        text = rememberTranslatedText(productData["name"] as? String ?: stringResource(id = R.string.unknown_product)),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    
+                    Text(
+                        text = rememberTranslatedText(productData["brand"] as? String ?: stringResource(id = R.string.unknown_brand)),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText.copy(alpha = 0.8f)
+                        )
+                    )
+                }
+            }
+        }
+        
+        // Add Analyze Product Button
+        if (navController != null) {
+            Button(
+                onClick = {
+                    navController.navigate(Screen.ProductAnalysis.createRoute(barcode))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ModernBlue
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_analyze),
+                    contentDescription = rememberTranslatedText("Analyze"),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = rememberTranslatedText("Analyze for Your Health Profile"),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            // Compare products button
+            Button(
+                onClick = {
+                    navController.navigate(Screen.ProductCompareScanner.createRoute(barcode))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ModernPurple
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(
+                    painter = painterResource(id = ic_compare),
+                    contentDescription = rememberTranslatedText("Compare"),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = rememberTranslatedText("Compare with Another Product"),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+        
+        // Images section with modern gallery style
+        if (productImages != null && productImages.getAllImageUrls().isNotEmpty()) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Product Images",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        // Product image
+                        productImages.product?.let { url ->
+                            ModernProductImagePreview(
+                                imageUrl = url,
+                                label = "Product",
+                                modifier = Modifier.weight(1f),
+                                color = ModernLightBlue
+                            )
+                        }
+                        
+                        // Ingredients image
+                        productImages.ingredients?.let { url ->
+                            ModernProductImagePreview(
+                                imageUrl = url,
+                                label = "Ingredients",
+                                modifier = Modifier.weight(1f),
+                                color = ModernYellow.copy(alpha = 0.3f)
+                            )
+                        }
+                        
+                        // Nutrition image
+                        productImages.nutrition?.let { url ->
+                            ModernProductImagePreview(
+                                imageUrl = url,
+                                label = "Nutrition",
+                                modifier = Modifier.weight(1f),
+                                color = ModernGreen.copy(alpha = 0.3f)
+                            )
+>>>>>>> e30ec68 (Initial commit)
                         }
                         
                         Spacer(modifier = Modifier.height(16.dp))
@@ -905,6 +1196,166 @@ fun ProductDetailsScreen(
                 }
             }
         }
+        
+        // Product details with modern card
+        ModernDetailSection(
+            title = "Product Details",
+            titleIcon = R.drawable.ic_info,
+            containerColor = ModernLightBlue,
+            content = {
+                DetailItem(label = "Category", value = productData["category"] as? String ?: "")
+                DetailItem(label = "Quantity", value = productData["quantity"] as? String ?: "")
+                DetailItem(label = "Dietary Type", value = productData["dietaryType"] as? String ?: "")
+            }
+        )
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        // Ingredients section with modern styling
+        ModernIngredientSection(productData)
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        // Allergens information
+        ModernAllergensSection(productData)
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        // Additives information
+        ModernAdditivesSection(productData)
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        // Nutritional information with modern table
+        ModernNutritionSection(productData)
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        // Not Recommended For section
+        ModernNotRecommendedForSection(productData)
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        // Environmental impact
+        ModernEnvironmentalSection(productData)
+    }
+}
+
+@Composable
+private fun ModernDetailSection(
+    title: String,
+    titleIcon: Int? = null,
+    containerColor: Color = ModernLightBlue,
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (titleIcon != null) {
+                    Icon(
+                        painter = painterResource(id = titleIcon),
+                        contentDescription = null,
+                        tint = ModernDarkText,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = ModernDarkText,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            Divider(color = ModernDarkText.copy(alpha = 0.1f))
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DetailItem(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = ModernDarkText,
+                fontWeight = FontWeight.Bold
+            ),
+            modifier = Modifier.weight(1f)
+        )
+        
+        Text(
+            text = value.ifEmpty { "Not provided" },
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = if (value.isEmpty()) ModernDarkText.copy(alpha = 0.5f) else ModernDarkText
+            ),
+            modifier = Modifier.weight(2f)
+        )
+    }
+}
+
+@Composable
+private fun ModernProductImagePreview(
+    imageUrl: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    color: Color
+) {
+    Column(
+        modifier = modifier.padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(100.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(color)
+                .padding(8.dp)
+        ) {
+            // Use the ProductImage composable from ImageDisplayUtil
+            ImageDisplayUtil.ProductImage(
+                imageUrl = imageUrl,
+                contentDescription = label,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Fit
+            )
+        }
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = ModernDarkText,
+                fontWeight = FontWeight.Medium
+            ),
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -942,84 +1393,966 @@ fun HealthIndicator(
 }
 
 @Composable
-fun NutritionRow(
-    label: String,
-    value: String
-) {
+fun NutritionTable(nutritionData: Map<String, NutrientInfo>, servingSize: String? = null) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            // Serving size info if available
+            servingSize?.let {
+                Text(
+                    text = "Serving Size: $it",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Divider()
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            
+            // Table header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(vertical = 8.dp, horizontal = 16.dp)
+            ) {
+                Text(
+                    text = "Nutrient",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(2f)
+                )
+                Text(
+                    text = "Amount",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            
+            // Group nutrients by category
+            val energyNutrients = nutritionData.filter { it.key == "Energy" }
+            val macroNutrients = nutritionData.filter { 
+                it.key in listOf("Fat", "Saturated Fat", "Trans Fat", "Carbohydrates", "Sugars", "Fiber", "Protein", "Salt", "Sodium") 
+            }
+            val vitaminNutrients = nutritionData.filter { 
+                it.key.contains("Vitamin", ignoreCase = true) || it.key.contains("Mineral", ignoreCase = true)
+            }
+            val otherNutrients = nutritionData.filter { 
+                it.key !in energyNutrients.keys && it.key !in macroNutrients.keys && it.key !in vitaminNutrients.keys
+            }
+            
+            // Display energy nutrients
+            for ((name, info) in energyNutrients) {
+                NutritionRow(name, info.getFormattedValue(), true)
+            }
+            
+            if (macroNutrients.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Divider(thickness = 0.5.dp)
+                
+                // Display macronutrients
+                for ((name, info) in macroNutrients) {
+                    NutritionRow(name, info.getFormattedValue())
+                }
+            }
+            
+            if (vitaminNutrients.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Divider(thickness = 0.5.dp)
+                
+                // Section title
+                Text(
+                    text = "Vitamins & Minerals",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+                
+                // Display vitamins and minerals
+                for ((name, info) in vitaminNutrients) {
+                    NutritionRow(name, info.getFormattedValue())
+                }
+            }
+            
+            if (otherNutrients.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Divider(thickness = 0.5.dp)
+                
+                // Section title
+                Text(
+                    text = "Other Nutrients",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+                
+                // Display other nutrients
+                for ((name, info) in otherNutrients) {
+                    NutritionRow(name, info.getFormattedValue())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NutritionRow(name: String, value: String, isHighlighted: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(vertical = 4.dp, horizontal = 16.dp)
+            .background(
+                if (isHighlighted) MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+                else Color.Transparent
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium
+            text = name,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier.weight(2f)
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
         )
     }
-    
-    Divider(modifier = Modifier.padding(vertical = 4.dp))
 }
 
 @Composable
-fun HighlightedIngredientItem(
-    name: String,
-    description: String,
-    warningLevel: Int
-) {
-    val backgroundColor = when (warningLevel) {
-        3 -> Color.Red.copy(alpha = 0.1f)
-        2 -> Color(0xFFFFA500).copy(alpha = 0.1f) // Orange
-        else -> Color.Yellow.copy(alpha = 0.1f)
-    }
+fun ModernIngredientSection(productData: Map<String, Any>) {
+    val ingredientsText = productData["ingredients"] as? String
     
-    val textColor = when (warningLevel) {
-        3 -> Color.Red
-        2 -> Color(0xFFFFA500) // Orange
-        else -> Color(0xFFFFD700) // Gold
-    }
-    
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = backgroundColor
-        ),
-        shape = RoundedCornerShape(8.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
+    if (!ingredientsText.isNullOrEmpty()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ModernYellow.copy(alpha = 0.3f))
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    tint = textColor,
-                    modifier = Modifier.size(24.dp)
-                )
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_leaf),
+                        contentDescription = null,
+                        tint = ModernDarkText,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    
+                    Text(
+                        text = rememberTranslatedText(stringResource(id = R.string.ingredients)),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
                 
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                // Show highlighted ingredients if available
+                @Suppress("UNCHECKED_CAST")
+                val highlightedIngredients = productData["highlightedIngredients"] as? List<Map<String, Any>>
+                
+                if (highlightedIngredients != null && highlightedIngredients.isNotEmpty()) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
+                        color = Color.White,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = rememberTranslatedText("Key Ingredients:"),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = ModernDarkText,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            
+                            Spacer(modifier = Modifier.height(12.dp))
+                            
+                            highlightedIngredients.forEach { ingredient ->
+                                val name = ingredient["name"] as? String ?: ""
+                                val level = ingredient["level"] as? String
+                                val description = ingredient["description"] as? String
+                                
+                                if (name.isNotEmpty()) {
+                                    ModernHighlightedIngredientItem(
+                                        name = name,
+                                        level = level,
+                                        description = description
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                }
+                            }
+                        }
+                    }
+                }
                 
                 Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
+                    text = rememberTranslatedText("Full Ingredients List:"),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        color = ModernDarkText,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = rememberTranslatedText(ingredientsText),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = ModernDarkText
+                        ),
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ModernHighlightedIngredientItem(
+    name: String,
+    level: String?,
+    description: String?
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top
+    ) {
+        // Visual indicator based on level
+        Box(
+            modifier = Modifier
+                .size(16.dp)
+                .clip(CircleShape)
+                .background(
+                    when (level?.lowercase()) {
+                        "high" -> ModernRed
+                        "medium" -> ModernYellow
+                        "low" -> ModernGreen
+                        else -> Color.Gray
+                    }
+                )
+                .align(Alignment.CenterVertically)
+        )
+        
+        Spacer(modifier = Modifier.width(8.dp))
+        
+        Column {
+            // Ingredient name
+            Text(
+                text = rememberTranslatedText(name),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = ModernDarkText,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            
+            if (level != null) {
+                Text(
+                    text = "${rememberTranslatedText(level)} level",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = when (level.lowercase()) {
+                            "high" -> ModernRed
+                            "medium" -> Color(0xFFF57C00) // Dark Orange
+                            "low" -> ModernGreen
+                            else -> ModernDarkText.copy(alpha = 0.7f)
+                        },
+                        fontWeight = FontWeight.Medium
+                    )
                 )
             }
             
-            Spacer(modifier = Modifier.height(4.dp))
+            if (!description.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = rememberTranslatedText(description),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = ModernDarkText.copy(alpha = 0.7f)
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ModernNutritionSection(productData: Map<String, Any>) {
+    // Check if we have nutrition data
+    @Suppress("UNCHECKED_CAST")
+    val nutritionalInfo = productData["nutritionalInfo"] as? Map<String, String>
+    
+    if (nutritionalInfo != null && nutritionalInfo.isNotEmpty()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ModernGreen.copy(alpha = 0.2f))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_leaf),
+                        contentDescription = null,
+                        tint = ModernDarkText,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    
+                    Text(
+                        text = rememberTranslatedText("Nutrition Information"),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                // Modern nutrition table
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        // Table header
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(ModernLightBlue, RoundedCornerShape(8.dp))
+                                .padding(vertical = 12.dp, horizontal = 16.dp)
+                        ) {
+                            Text(
+                                text = rememberTranslatedText("Nutrient"),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = ModernDarkText,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.weight(2f)
+                            )
+                            Text(
+                                text = rememberTranslatedText("Amount"),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = ModernDarkText,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        // Display each nutrition item
+                        nutritionalInfo.entries.forEach { entry ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp, horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = rememberTranslatedText(entry.key),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = ModernDarkText
+                                    ),
+                                    modifier = Modifier.weight(2f)
+                                )
+                                Text(
+                                    text = entry.value,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = ModernDarkText,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Divider(
+                                color = ModernDarkText.copy(alpha = 0.1f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ModernHealthScoreSection(productData: Map<String, Any>) {
+    val healthScore = (productData["healthScore"] as? Number)?.toInt() ?: 0
+    
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = ModernPurple.copy(alpha = 0.2f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_health_profile),
+                    contentDescription = null,
+                    tint = ModernDarkText,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                
+                Text(
+                    text = rememberTranslatedText("Health Score"),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = ModernDarkText,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
             
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            // Modern circular health score display
+            Box(
+                modifier = Modifier
+                    .size(150.dp)
+                    .clip(CircleShape)
+                    .shadow(8.dp, CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            colors = when {
+                                healthScore >= 80 -> listOf(ModernGreen, ModernGreen.copy(alpha = 0.7f))
+                                healthScore >= 60 -> listOf(Color(0xFF8BC34A), Color(0xFF8BC34A).copy(alpha = 0.7f))
+                                healthScore >= 40 -> listOf(ModernYellow, ModernYellow.copy(alpha = 0.7f))
+                                healthScore >= 20 -> listOf(Color(0xFFFF9800), Color(0xFFFF9800).copy(alpha = 0.7f))
+                                else -> listOf(ModernRed, ModernRed.copy(alpha = 0.7f))
+                            }
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = healthScore.toString(),
+                        color = Color.White,
+                        fontSize = 48.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Score",
+                        color = Color.White,
+                        fontSize = 16.sp
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            // Health rating
             Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium
+                text = rememberTranslatedText(
+                    when {
+                        healthScore >= 80 -> "Excellent"
+                        healthScore >= 60 -> "Good"
+                        healthScore >= 40 -> "Average"
+                        healthScore >= 20 -> "Below Average"
+                        else -> "Poor"
+                    }
+                ),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = when {
+                        healthScore >= 80 -> ModernGreen
+                        healthScore >= 60 -> Color(0xFF8BC34A)
+                        healthScore >= 40 -> ModernYellow
+                        healthScore >= 20 -> Color(0xFFFF9800)
+                        else -> ModernRed
+                    },
+                    fontWeight = FontWeight.Bold
+                )
             )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Health description
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color.White,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = rememberTranslatedText(
+                        when {
+                            healthScore >= 80 -> "This product has excellent nutritional value and is considered very healthy."
+                            healthScore >= 60 -> "This product has good nutritional quality and is a healthy choice."
+                            healthScore >= 40 -> "This product has average nutritional quality. Consume in moderation."
+                            healthScore >= 20 -> "This product has suboptimal nutritional quality. Limit consumption."
+                            else -> "This product has poor nutritional quality. Consider healthier alternatives."
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(color = ModernDarkText),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+    }
+}
+
+// New section for allergens info
+@Composable
+fun ModernAllergensSection(productData: Map<String, Any>) {
+    val allergens = productData["allergens"] as? String
+    val traces = productData["traces"] as? String
+    
+    if (!allergens.isNullOrEmpty() || !traces.isNullOrEmpty()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ModernRed.copy(alpha = 0.15f))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = ic_warning),
+                        contentDescription = null,
+                        tint = ModernRed,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    
+                    Text(
+                        text = rememberTranslatedText("Allergen Information"),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                Divider(color = ModernDarkText.copy(alpha = 0.1f))
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                // Allergens
+                if (!allergens.isNullOrEmpty()) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = rememberTranslatedText("Contains:"),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                color = ModernDarkText,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = rememberTranslatedText(allergens),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = ModernDarkText
+                                ),
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+                
+                // May contain traces
+                if (!traces.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = rememberTranslatedText("May Contain Traces of:"),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                color = ModernDarkText,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = rememberTranslatedText(traces),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = ModernDarkText
+                                ),
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// New section for additives
+@Composable
+fun ModernAdditivesSection(productData: Map<String, Any>) {
+    val additives = productData["additives"] as? String
+    val additivesCount = productData["additivesCount"] as? Number
+    val additivesText = productData["additivesText"] as? String
+    
+    if (!additives.isNullOrEmpty() || !additivesText.isNullOrEmpty() || (additivesCount != null && additivesCount.toInt() > 0)) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ModernYellow.copy(alpha = 0.15f))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_info), // Should be replaced with a proper additives icon
+                        contentDescription = null,
+                        tint = Color(0xFFFF9800), // Orange for additives
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    
+                    Text(
+                        text = rememberTranslatedText("Additives"),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    
+                    if (additivesCount != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFF9800)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = additivesCount.toString(),
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                Divider(color = ModernDarkText.copy(alpha = 0.1f))
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                if (!additives.isNullOrEmpty() || !additivesText.isNullOrEmpty()) {
+                    Surface(
+                        color = Color.White,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            if (!additivesText.isNullOrEmpty()) {
+                                Text(
+                                    text = rememberTranslatedText(additivesText),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = ModernDarkText
+                                    )
+                                )
+                            } else if (!additives.isNullOrEmpty()) {
+                                Text(
+                                    text = rememberTranslatedText(additives),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = ModernDarkText
+                                    )
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        text = rememberTranslatedText("This product contains additives, but detailed information is not available."),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = ModernDarkText.copy(alpha = 0.7f)
+                        ),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+// New section for not recommended for
+@Composable
+fun ModernNotRecommendedForSection(productData: Map<String, Any>) {
+    @Suppress("UNCHECKED_CAST")
+    val notRecommendedFor = productData["notRecommendedFor"] as? List<String>
+    val notRecommendedText = productData["notRecommendedText"] as? String
+    
+    if (!notRecommendedFor.isNullOrEmpty() || !notRecommendedText.isNullOrEmpty()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ModernPink.copy(alpha = 0.2f))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = ic_warning),
+                        contentDescription = null,
+                        tint = ModernPink,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    
+                    Text(
+                        text = rememberTranslatedText("Not Recommended For"),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                Divider(color = ModernDarkText.copy(alpha = 0.1f))
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                if (!notRecommendedText.isNullOrEmpty()) {
+                    Surface(
+                        color = Color.White,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = rememberTranslatedText(notRecommendedText),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = ModernDarkText
+                            ),
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                } else if (!notRecommendedFor.isNullOrEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White)
+                            .padding(16.dp)
+                    ) {
+                        notRecommendedFor.forEach { condition ->
+                            Row(
+                                modifier = Modifier.padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .background(ModernPink, CircleShape)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = rememberTranslatedText(condition),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = ModernDarkText
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// New section for environmental impact
+@Composable
+fun ModernEnvironmentalSection(productData: Map<String, Any>) {
+    val ecoscore = productData["ecoscore"] as? String
+    val ecoscoreGrade = productData["ecoscoreGrade"] as? String
+    val packagingText = productData["packaging"] as? String
+    
+    if (!ecoscore.isNullOrEmpty() || !ecoscoreGrade.isNullOrEmpty() || !packagingText.isNullOrEmpty()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ModernGreen.copy(alpha = 0.15f))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = ic_eco),
+                        contentDescription = null,
+                        tint = ModernGreen,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    
+                    Text(
+                        text = rememberTranslatedText("Environmental Impact"),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = ModernDarkText,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                Divider(color = ModernDarkText.copy(alpha = 0.1f))
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                // Eco-score
+                if (!ecoscoreGrade.isNullOrEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Eco-score grade
+                        Box(
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when (ecoscoreGrade.uppercase()) {
+                                        "A" -> Color(0xFF3D9970)
+                                        "B" -> Color(0xFF8CC054)
+                                        "C" -> Color(0xFFFFDC00)
+                                        "D" -> Color(0xFFFF9E36)
+                                        "E" -> Color(0xFFE63E11)
+                                        else -> Color.Gray
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = ecoscoreGrade.uppercase(),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.width(16.dp))
+                        
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = rememberTranslatedText("Eco-Score"),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = ModernDarkText,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            
+                            Text(
+                                text = when (ecoscoreGrade.uppercase()) {
+                                    "A" -> "Very low environmental impact"
+                                    "B" -> "Low environmental impact"
+                                    "C" -> "Moderate environmental impact"
+                                    "D" -> "High environmental impact"
+                                    "E" -> "Very high environmental impact"
+                                    else -> "Unknown environmental impact"
+                                },
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = ModernDarkText.copy(alpha = 0.7f)
+                                )
+                            )
+                        }
+                    }
+                }
+                
+                // Packaging information
+                if (!packagingText.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = rememberTranslatedText("Packaging:"),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                color = ModernDarkText,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = rememberTranslatedText(packagingText),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = ModernDarkText
+                                ),
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 } 

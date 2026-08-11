@@ -1,5 +1,6 @@
 package com.example.toxitracker.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,17 +65,14 @@ fun WelcomeScreen(navController: NavHostController) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // GIF image
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(R.drawable.food_image_placeholder)
-                    .build(),
-                contentDescription = "Healthy Food",
+            // App logo image
+            Image(
+                painter = painterResource(id = R.drawable.app_logo),
+                contentDescription = "App Logo",
                 modifier = Modifier
                     .width(280.dp)
                     .height(280.dp),
-                contentScale = ContentScale.Fit,
-                imageLoader = imageLoader
+                contentScale = ContentScale.Fit
             )
             
             Spacer(modifier = Modifier.height(16.dp))

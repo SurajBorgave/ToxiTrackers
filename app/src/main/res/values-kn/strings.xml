@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ಟಾಕ್ಸಿಟ್ರ್ಯಾಕರ್</string>
+    <string name="app_tagline">ನೀವು ಸೇವಿಸುವುದನ್ನು ತಿಳಿಯಿರಿ</string>
+    <string name="welcome_message">ಟಾಕ್ಸಿಟ್ರ್ಯಾಕರ್‌ಗೆ ಸುಸ್ವಾಗತ</string>
+    <string name="app_description">ಉತ್ಪನ್ನಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಘಟಕಗಳನ್ನು ಕಂಡುಹಿಡಿಯಿರಿ ಮತ್ತು ನೀವು ಸೇವಿಸುವುದರ ಬಗ್ಗೆ ಮಾಹಿತಿಯುಕ್ತ ಆಯ್ಕೆಗಳನ್ನು ಮಾಡಿ</string>
+    <string name="login">ಲಾಗಿನ್</string>
+    <string name="sign_up">ಸೈನ್ ಅಪ್</string>
+    <string name="continue_as_guest">ಅತಿಥಿಯಾಗಿ ಮುಂದುವರಿಸಿ</string>
+    
+    <!-- Login Screen -->
+    <string name="welcome_back">ಮರಳಿ ಸುಸ್ವಾಗತ</string>
+    <string name="email">ಇಮೇಲ್</string>
+    <string name="password">ಪಾಸ್‌ವರ್ಡ್</string>
+    <string name="forgot_password">ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರುವಿರಾ?</string>
+    <string name="continue_with_google">Google ನೊಂದಿಗೆ ಮುಂದುವರಿಸಿ</string>
+    <string name="continue_with_apple">Apple ನೊಂದಿಗೆ ಮುಂದುವರಿಸಿ</string>
+    <string name="or">ಅಥವಾ</string>
+    <string name="dont_have_account">ಖಾತೆ ಇಲ್ಲವೇ?</string>
+    
+    <!-- Sign Up Screen -->
+    <string name="create_account">ಖಾತೆಯನ್ನು ರಚಿಸಿ</string>
+    <string name="username">ಬಳಕೆದಾರ ಹೆಸರು</string>
+    <string name="confirm_password">ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ</string>
+    <string name="terms_conditions">ನಾನು ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳನ್ನು ಒಪ್ಪುತ್ತೇನೆ</string>
+    <string name="already_have_account">ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?</string>
+    
+    <!-- Health Profile Setup Screen -->
+    <string name="setup_health_profile">ನಿಮ್ಮ ಆರೋಗ್ಯ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಹೊಂದಿಸಿ</string>
+    <string name="health_profile_description">ನಿಮ್ಮ ಘಟಕ ಒಳನೋಟಗಳನ್ನು ಕಸ್ಟಮೈಸ್ ಮಾಡಲು ನಮಗೆ ಸಹಾಯ ಮಾಡಿ</string>
+    <string name="age">ವಯಸ್ಸು</string>
+    <string name="gender">ಲಿಂಗ</string>
+    <string name="male">ಪುರುಷ</string>
+    <string name="female">ಮಹಿಳೆ</string>
+    <string name="other">ಇತರೆ</string>
+    <string name="prefer_not_to_say">ಹೇಳಲು ಇಷ್ಟವಿಲ್ಲ</string>
+    <string name="health_conditions">ಆರೋಗ್ಯ ಸ್ಥಿತಿಗಳು</string>
+    <string name="diabetes">ಮಧುಮೇಹ</string>
+    <string name="hypertension">ಅಧಿಕ ರಕ್ತದೊತ್ತಡ</string>
+    <string name="pcod">PCOD</string>
+    <string name="heart_disease">ಹೃದಯ ರೋಗ</string>
+    <string name="cholesterol">ಕೊಲೆಸ್ಟ್ರಾಲ್</string>
+    <string name="others">ಇತರೆ</string>
+    <string name="allergies">ಅಲರ್ಜಿಗಳು</string>
+    <string name="nuts">ಕಾಯಿಗಳು</string>
+    <string name="gluten">ಗ್ಲೂಟೇನ್</string>
+    <string name="lactose">ಲ್ಯಾಕ್ಟೋಸ್</string>
+    <string name="soy">ಸೋಯಾ</string>
+    <string name="shellfish">ಶೆಲ್‌ಫಿಶ್</string>
+    <string name="eggs">ಮೊಟ್ಟೆಗಳು</string>
+    <string name="dietary_preferences">ಆಹಾರ ಆದ್ಯತೆಗಳು</string>
+    <string name="vegan">ವೀಗನ್</string>
+    <string name="vegetarian">ಸಸ್ಯಾಹಾರಿ</string>
+    <string name="pescatarian">ಮೀನು-ಸಸ್ಯಾಹಾರಿ</string>
+    <string name="keto">ಕೀಟೋ</string>
+    <string name="paleo">ಪೇಲಿಯೊ</string>
+    <string name="low_carb">ಕಡಿಮೆ ಕಾರ್ಬ್</string>
+    <string name="continue_button">ಮುಂದುವರಿಸಿ</string>
+    <string name="skip_for_now">ಈಗ ಸ್ಕಿಪ್ ಮಾಡಿ</string>
+    
+    <!-- Home Screen -->
+    <string name="app_title">ಟಾಕ್ಸಿಟ್ರ್ಯಾಕರ್ಸ್</string>
+    <string name="search_hint">ಉತ್ಪನ್ನಗಳನ್ನು ಹುಡುಕಿ</string>
+    <string name="tap_to_scan">ಉತ್ಪನ್ನವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="recent_scans">ಇತ್ತೀಚಿನ ಸ್ಕ್ಯಾನ್‌ಗಳು</string>
+    <string name="product_name">ಉತ್ಪನ್ನದ ಹೆಸರು</string>
+    <string name="scanned_time_ago">%1$s ಹಿಂದೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗಿದೆ</string>
+    <string name="food_suggestion">ಆಹಾರ ಸಲಹೆ</string>
+    <string name="health_tracker">ಆರೋಗ್ಯ ಟ್ರ್ಯಾಕರ್</string>
+    <string name="health_profile">ಆರೋಗ್ಯ ಪ್ರೊಫೈಲ್</string>
+    <string name="saved_items">ಉಳಿಸಿದ ಐಟಂಗಳು</string>
+    <string name="chat_assistant">ಚಾಟ್ ಅಸಿಸ್ಟೆಂಟ್</string>
+    <string name="scan_history">ಸ್ಕ್ಯಾನ್ ಇತಿಹಾಸ</string>
+    <string name="saved_products">ಉಳಿಸಿದ ಉತ್ಪನ್ನಗಳು</string>
+    <string name="news_tips">ಸುದ್ದಿ ಮತ್ತು ಟಿಪ್ಸ್</string>
+    <string name="view_all">ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ</string>
+    <string name="no_recent_scans">ಇತ್ತೀಚಿನ ಸ್ಕ್ಯಾನ್‌ಗಳು ಇಲ್ಲ</string>
+    <string name="error_loading_scans">ಸ್ಕ್ಯಾನ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡುವಲ್ಲಿ ದೋಷ</string>
+    <string name="loading">ಲೋಡ್ ಆಗುತ್ತಿದೆ...</string>
+    <string name="home">ಹೋಮ್</string>
+    <string name="compare">ಹೋಲಿಸಿ</string>
+    <string name="scan">ಸ್ಕ್ಯಾನ್</string>
+    <string name="bot">ಹೆಲ್ತ್ ಬಾಟ್</string>
+    <string name="news">ಸುದ್ದಿ</string>
+    <string name="profile">ಪ್ರೊಫೈಲ್</string>
+    <string name="menu">ಮೆನು</string>
+    <string name="search">ಹುಡುಕಿ</string>
+    
+    <!-- Barcode Scanner Screen -->
+    <string name="scanning_barcode">ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗುತ್ತಿದೆ</string>
+    <string name="center_barcode">ಬಾರ್‌ಕೋಡ್ ಅನ್ನು ಫ್ರೇಮ್‌ನ ಮಧ್ಯದಲ್ಲಿರಿಸಿ</string>
+    <string name="manual_entry">ಮ್ಯಾನುಯಲ್ ಎಂಟ್ರಿ</string>
+    <string name="scan_ingredient_list">ಘಟಕಗಳ ಪಟ್ಟಿಯನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="flash_off">ಫ್ಲ್ಯಾಶ್ ಆಫ್</string>
+    <string name="flash_on">ಫ್ಲ್ಯಾಶ್ ಆನ್</string>
+    <string name="close">ಮುಚ್ಚಿ</string>
+    <string name="scanning_ingredients">ಘಟಕಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗುತ್ತಿದೆ</string>
+    <string name="center_ingredients">ಘಟಕಗಳ ಪಟ್ಟಿಯನ್ನು ಫ್ರೇಮ್‌ನ ಮಧ್ಯದಲ್ಲಿರಿಸಿ</string>
+    <string name="scan_barcode">ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="ingredients_saved">ಘಟಕಗಳನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಉಳಿಸಲಾಗಿದೆ!</string>
+    <string name="ingredients_save_failed">ಘಟಕಗಳನ್ನು ಉಳಿಸಲು ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="scan_barcode_first">ದಯವಿಟ್ಟು ಮೊದಲು ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="please_scan_barcode_first">ಘಟಕಗಳ ಪಟ್ಟಿಯನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡುವ ಮೊದಲು ದಯವಿಟ್ಟು ಉತ್ಪನ್ನದ ಬಾರ್‌ಕೋಡ್ ಅನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+
+    <!-- Product Details Screen -->
+    <string name="product_details">ಉತ್ಪನ್ನದ ವಿವರಗಳು</string>
+    <string name="loading_product_details">ಉತ್ಪನ್ನದ ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
+    <string name="barcode">ಬಾರ್‌ಕೋಡ್</string>
+    <string name="unknown_product">ಅಪರಿಚಿತ ಉತ್ಪನ್ನ</string>
+    <string name="unknown_brand">ಅಪರಿಚಿತ ಬ್ರ್ಯಾಂಡ್</string>
+    <string name="health_insights">ಆರೋಗ್ಯ ಒಳನೋಟಗಳು</string>
+    <string name="sugar">ಸಕ್ಕರೆ</string>
+    <string name="salt">ಉಪ್ಪು</string>
+    <string name="fat">ಕೊಬ್ಬು</string>
+    <string name="ingredients">ಘಟಕಗಳು</string>
+    <string name="nutrition_facts">ಪೋಷಕಾಂಶ ವಿವರಗಳು</string>
+    <string name="calories">ಕ್ಯಾಲೊರಿಗಳು</string>
+    <string name="calories_unit">ಕ್ಯಾಲೊರಿ</string>
+    <string name="protein">ಪ್ರೋಟೀನ್</string>
+    <string name="carbohydrates">ಕಾರ್ಬೋಹೈಡ್ರೇಟ್ಸ್</string>
+    <string name="complete_nutrition">ಸಂಪೂರ್ಣ ಪೋಷಣೆ</string>
+    <string name="energy">ಶಕ್ತಿ</string>
+    <string name="fats_category">ಕೊಬ್ಬುಗಳು</string>
+    <string name="total_fat">ಒಟ್ಟು ಕೊಬ್ಬು</string>
+    <string name="saturated_fat">ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬು</string>
+    <string name="trans_fat">ಟ್ರಾನ್ಸ್ ಕೊಬ್ಬು</string>
+    <string name="cholesterol_nutrient">ಕೊಲೆಸ್ಟ್ರಾಲ್</string>
+    <string name="carbs_category">ಕಾರ್ಬೋಹೈಡ್ರೇಟ್ಸ್</string>
+    <string name="total_carbohydrates">ಒಟ್ಟು ಕಾರ್ಬೋಹೈಡ್ರೇಟ್ಸ್</string>
+    <string name="sugars">ಸಕ್ಕರೆಗಳು</string>
+    <string name="fiber">ಫೈಬರ್</string>
+    <string name="proteins">ಪ್ರೋಟೀನ್‌ಗಳು</string>
+    <string name="salt_sodium_category">ಉಪ್ಪು ಮತ್ತು ಸೋಡಿಯಂ</string>
+    <string name="sodium">ಸೋಡಿಯಂ</string>
+    <string name="vitamins_minerals_category">ವಿಟಮಿನ್‌ಗಳು ಮತ್ತು ಖನಿಜಗಳು</string>
+    <string name="vitamin_a">ವಿಟಮಿನ್ ಎ</string>
+    <string name="vitamin_c">ವಿಟಮಿನ್ ಸಿ</string>
+    <string name="calcium">ಕ್ಯಾಲ್ಸಿಯಂ</string>
+    <string name="iron">ಕಬ್ಬಿಣ</string>
+    <string name="alcohol">ಮದ್ಯಸಾರ</string>
+    <string name="other_nutrients_category">ಇತರ ಪೋಷಕಾಂಶಗಳು</string>
+    <string name="highlighted_ingredients">ಹೈಲೈಟ್ ಮಾಡಿದ ಘಟಕಗಳು</string>
+    <string name="save_to_my_products">ನನ್ನ ಉತ್ಪನ್ನಗಳಿಗೆ ಉಳಿಸಿ</string>
+    <string name="product_not_found">ಉತ್ಪನ್ನ ಕಂಡುಬಂದಿಲ್ಲ</string>
+    <string name="barcode_not_found">ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ಬಾರ್‌ಕೋಡ್ ಕಂಡುಬಂದಿಲ್ಲ</string>
+    <string name="retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="scan_different_product">ಬೇರೆ ಉತ್ಪನ್ನವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="manual_barcode_entry">ಉತ್ಪನ್ನದ ಬಾರ್‌ಕೋಡ್ ನಮೂದಿಸಿ</string>
+    <string name="enter_barcode">ಬಾರ್‌ಕೋಡ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ</string>
+    <string name="back">ಹಿಂದೆ</string>
+    <string name="add_new_product">ಹೊಸ ಉತ್ಪನ್ನವನ್ನು ಸೇರಿಸಿ</string>
+    <string name="unknown_error">ಅಪರಿಚಿತ ದೋಷ ಸಂಭವಿಸಿದೆ</string>
+
+    <!-- Gemini Chat Screen -->
+    <string name="gemini_welcome_message">ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಆರೋಗ್ಯ ಮತ್ತು ಪೋಷಣೆ ಸಹಾಯಕ. ನಾನು ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?</string>
+    <string name="type_message_hint">ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ…</string>
+    <string name="clear_chat">ಚಾಟ್ ತೆರವುಗೊಳಿಸಿ</string>
+    <string name="send_message">ಸಂದೇಶ ಕಳುಹಿಸಿ</string>
+    <string name="attach_image">ಚಿತ್ರ ಲಗತ್ತಿಸಿ</string>
+    <string name="bot_avatar">ಬಾಟ್ ಅವತಾರ</string>
+    <string name="user_avatar">ಬಳಕೆದಾರ ಅವತಾರ</string>
+    <string name="toxitracker_assistant">ಟಾಕ್ಸಿಟ್ರ್ಯಾಕರ್ ಸಹಾಯಕ</string>
+    <string name="ask_about_nutrition">ಪೋಷಣೆ, ಘಟಕಗಳು, ಅಥವಾ ಆಹಾರ ಸುರಕ್ಷತೆ ಬಗ್ಗೆ ಕೇಳಿ...</string>
+    
+    <!-- News Screen -->
+    <string name="news_title">ಆಹಾರ ಸುರಕ್ಷತೆ ಮತ್ತು ಆರೋಗ್ಯ ಸುದ್ದಿ</string>
+    <string name="general_news">ಸಾಮಾನ್ಯ ಸುದ್ದಿ</string>
+    <string name="health_concerns">ಆರೋಗ್ಯ ಕಾಳಜಿಗಳು</string>
+    <string name="ingredient_risks">ಘಟಕ ಅಪಾಯಗಳು</string>
+    <string name="food_safety_news">ಆಹಾರ ಸುರಕ್ಷತೆ ಸುದ್ದಿ</string>
+    <string name="health_nutrition_news">ಆರೋಗ್ಯ ಮತ್ತು ಪೋಷಣೆ ಸುದ್ದಿ</string>
+    <string name="ingredient_safety_updates">ಘಟಕ ಸುರಕ್ಷತೆ ನವೀಕರಣಗಳು</string>
+    <string name="food_safety_description">ಆಹಾರ ಸುರಕ್ಷತೆ, ಮರುಕರೆ ಮತ್ತು ನಿಯಮಗಳ ಬಗ್ಗೆ ಇತ್ತೀಚಿನ ನವೀಕರಣಗಳು</string>
+    <string name="health_nutrition_description">ಆರೋಗ್ಯ ಸ್ಥಿತಿಗಳು ಮತ್ತು ಪೋಷಣಾ ಅಧ್ಯಯನಗಳಿಗೆ ಸಂಬಂಧಿಸಿದ ಸುದ್ದಿಗಳು</string>
+    <string name="ingredient_safety_description">ಆಹಾರ ಘಟಕಗಳ ಬಗ್ಗೆ ಇತ್ತೀಚಿನ ಸಂಶೋಧನೆಗಳು ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="read_more">ಇನ್ನಷ್ಟು ಓದಿ</string>
+    <string name="article_image">ಲೇಖನ ಚಿತ್ರ</string>
+    <string name="unknown_source">ಅಪರಿಚಿತ ಮೂಲ</string>
+    <string name="unable_load_news">ಸುದ್ದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
+    <string name="unknown_date">ಅಪರಿಚಿತ ದಿನಾಂಕ</string>
+    
+    <!-- Language Selection -->
+    <string name="language">ಭಾಷೆ</string>
+    <string name="language_english">ಇಂಗ್ಲಿಷ್</string>
+    <string name="language_hindi">ಹಿಂದಿ</string>
+    <string name="language_marathi">ಮರಾಠಿ</string>
+    <string name="language_kannada">ಕನ್ನಡ</string>
+    <string name="language_settings">ಭಾಷಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="select_language">ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
+    
+    <!-- Profile Screen -->
+    <string name="account_information">ಖಾತೆ ಮಾಹಿತಿ</string>
+    <string name="sign_in_method">ಸೈನ್ ಇನ್ ವಿಧಾನ:</string>
+    <string name="view_health_profile">ಆರೋಗ್ಯ ಪ್ರೊಫೈಲ್ ವೀಕ್ಷಿಸಿ</string>
+    <string name="create_health_profile">ಆರೋಗ್ಯ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ</string>
+    <string name="actions">ಕ್ರಿಯೆಗಳು</string>
+    <string name="account_management">ಖಾತೆ ನಿರ್ವಹಣೆ</string>
+    <string name="logout">ಲಾಗ್ ಔಟ್</string>
+    <string name="confirm_logout">ಲಾಗ್ ಔಟ್ ದೃಢೀಕರಿಸಿ</string>
+    <string name="confirm_logout_message">ನೀವು ನಿಜವಾಗಿಯೂ ಲಾಗ್ ಔಟ್ ಮಾಡಲು ಬಯಸುವಿರಾ?</string>
+    <string name="cancel">ರದ್ದುಮಾಡಿ</string>
+    <string name="delete_account">ಖಾತೆಯನ್ನು ಅಳಿಸಿ</string>
+    <string name="delete_account_confirmation">ನೀವು ನಿಜವಾಗಿಯೂ ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲು ಬಯಸುವಿರಾ? ಈ ಕ್ರಿಯೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ ಮತ್ತು ನಿಮ್ಮ ಎಲ್ಲಾ ಡೇಟಾ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ.</string>
+    <string name="delete">ಅಳಿಸಿ</string>
+    <string name="deleting_account">ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...</string>
+    
+    <!-- Health Profile -->
+    <string name="save">ಉಳಿಸಿ</string>
+
+    <!-- Scan History Screen -->
+    <string name="no_saved_products">ಯಾವುದೇ ಉಳಿಸಿದ ಉತ್ಪನ್ನಗಳಿಲ್ಲ</string>
+</resources> 
